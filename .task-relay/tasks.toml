@@ -4,3 +4,7 @@ prefix = "TRIO"
 # code/docs tasks need a structured [[acceptance]] entry (or `tasks ac none --reason`) before review,
 # and body checkbox lists / "## Acceptance criteria" headings are lint errors. Set the day this repo was migrated.
 acceptance_cutover = "2026-09-26"
+
+# TR-2055: leave Trio to interactive sessions; the renew sweep skips this repo.
+[renew]
+sweep = false
