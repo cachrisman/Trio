@@ -21,3 +21,14 @@ Design: docs/superpowers/specs/2026-12-05-watch-g7-hybrid-reconciliation-design.
 Pieces, each its own task under this project: G7SensorKit merge of loopandlearn trio-next-dev b44b00bf into the fork; repin patch 02; rebuild patch 09 (and fold or rebuild 04); re-port 05, 16, 10 and 20; redesign 13; patch-test and audit; deploy build; soak.
 
 Operator decisions 2026-12-05: take upstream's behaviour for the TRIO-101 start-delay; keep `isPhoneCommandUnavailable` and the `isColdStart` refresh gate from patch 09, take upstream for the other two dosing-adjacent changes; phone-plus-watch links to one sensor are already well proven.
+
+Task 1 baseline (2026-12-05): `git am --3way` of Trio-dev/patches in order onto worktree ../Trio-g7hybrid (branch feature/watch-g7-hybrid from dev 6ec36125c), stopped at first failure:
+- 01-ns-richer-settings: applied
+- 02-g7-reading-time-with-seconds: failed at G7SensorKit (submodule conflict, "not checked out" in the new worktree; .gitmodules auto-merged)
+- 03 onward: not attempted (stopped at first failure; am aborted, worktree back at 01 applied, head 6a1813a1e)
+Child tasks: TRIO-137..TRIO-146 = plan Tasks 2..11.
+
+
+### Baseline correction (2026-12-05, controller)
+
+Patch 02 failed in the new worktree only because it carries the G7SensorKit pointer move 08d4886 → 8e134d0, while dev's gitlink is now b44b00bf (upstream). Task 3's repin refreshes that base side. Patch 02 was skipped in `../Trio-g7hybrid`, and the pointer and `.gitmodules` change come back in the R3 commit after Task 3. With 02 skipped, 03 applied and 04 failed (merge conflict), as the plan expected. Branch head f6b008a40 = dev + 01 + 03.
