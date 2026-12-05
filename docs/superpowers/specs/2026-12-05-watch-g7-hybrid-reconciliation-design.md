@@ -1,6 +1,6 @@
 # Watch G7 and complications: reconciling the fork with upstream #1809 (hybrid)
 
-Date: 2026-12-05. Status: draft for operator approval.
+Date: 2026-12-05. Status: approved by the operator 2026-12-05 ("Approved. Proceed").
 
 ## Why
 
@@ -78,7 +78,7 @@ Estimate: 3–4 days including a device soak on the phone before any Trio work d
 
 Patch 09 drops `G7WatchSensorAdapter.swift` and everything that drives it (identity push of `g7ActiveSensorName` / `g7ActivationEpoch`, the extended runtime session it needs, its stall detection). Upstream's `WatchCGMHost` builds the watch's `G7CGMManager` from the phone's `SharedDeviceConfiguration` and is the only sensor owner. "Read on Apple Watch" (`watchDirectReadEnabled`) keeps upstream's default of off; the operator turns it on in settings. Turning it off is the rollback: the watch falls back to phone-relayed readings with no rebuild. Until the operator turns it on after installing, the watch shows phone-relayed readings only; that gap is accepted rather than changing upstream's default (my call: one tap after install, and it keeps the fork's diff off upstream's settings).
 
-**Two links to one sensor.** With reading on, the phone and the watch each hold their own link to the sensor. Upstream #110/#128 is built for exactly that, so the plan assumes upstream's coordination is sufficient and the fork's reconnect watchdogs must not fight it: during the G7SensorKit merge, any fork logic that re-grabs a link (watchdogs, central reinit) is checked to make sure it doesn't take the sensor from the other device. This is the riskiest assumption in the design. It can only be tested once both sides exist, so it is the main thing the step 8 soak checks, and turning watch reading off is the immediate way out if the phone loses readings.
+**Two links to one sensor.** With reading on, the phone and the watch each hold their own link to the sensor. Upstream #110/#128 is built for exactly that, and the operator reports that phone and watch holding their own links to one sensor is already well proven (2026-12-05), so this is not treated as a design risk. The remaining check is narrower: during the G7SensorKit merge, any fork-only logic that re-grabs a link (watchdogs, central reinit) must not take the sensor from the other device, and the step 8 soak still compares phone miss rates. Turning watch reading off stays the immediate way out.
 
 ### 3. Readings: one seam between upstream and the fork's layers
 
@@ -124,7 +124,7 @@ Nothing is migrated (my call). On upgrade the fork's old watch-side state is ign
 
 ### 8. Dosing-adjacent code in patch 09
 
-Patch 09 today carries four changes near watch treatments: flattened max limits in `processRawDataForWatchState` (behaviour-equivalent), the `isColdStart` gate on the refresh after reachability changes (TRIO-115 finding 2), acknowledgement handling moved into a `@MainActor` closure, and `isPhoneCommandUnavailable` disabling treatment buttons when the phone is unreachable. Which of these survive is the operator's decision (see open questions); the default the builder plans against is "take upstream's behaviour for every watch bolus/carb path", because it gives the smallest dosing diff.
+Patch 09 today carries four changes near watch treatments: flattened max limits in `processRawDataForWatchState` (behaviour-equivalent), the `isColdStart` gate on the refresh after reachability changes (TRIO-115 finding 2), acknowledgement handling moved into a `@MainActor` closure, and `isPhoneCommandUnavailable` disabling treatment buttons when the phone is unreachable. Operator decision (2026-12-05): keep `isPhoneCommandUnavailable` (treatment buttons disabled while the phone is unreachable) and the `isColdStart` gate on the refresh after reachability changes. The other two (flattened max limits, acknowledgement handling in a `@MainActor` closure) are dropped in favour of upstream's code. Both kept changes are re-ported onto upstream's layout unchanged in behaviour and go to the operator for review, since they sit in dosing UI.
 
 ## Order of work
 
@@ -155,10 +155,11 @@ Patch 09 today carries four changes near watch treatments: flattened max limits 
 - Which fork-only G7SensorKit APIs can be removed after the merge.
 - Where the diagnostics page entry point lives in upstream's main view.
 
-## Open questions for the operator
+## Operator decisions (2026-12-05)
 
-(None of the builder-check questions needed you; they are answered above as marked calls.)
+1. **TRIO-101 iOS start-delay:** take upstream's behaviour (#149); the fork's start-delay is not carried over.
+2. **Dosing-adjacent changes in patch 09:** keep `isPhoneCommandUnavailable` and the `isColdStart` refresh gate; take upstream's code for the other two (§8).
+3. **Task tracking:** a task-relay project container tracks this work.
+4. **Two links to one sensor:** already well proven; not a design risk (§2).
 
-1. **TRIO-101 iOS start-delay** in G7SensorKit: keep it on top of upstream #149, or take upstream's behaviour?
-2. **Dosing-adjacent changes in patch 09 (§8):** take upstream's behaviour for all four, or keep some (notably `isPhoneCommandUnavailable` and the `isColdStart` refresh gate)?
-3. **Task tracking:** create a task-relay project container for this work (creating a container is your call)?
+None of the builder-check questions needed the operator; they are answered above as marked calls.
