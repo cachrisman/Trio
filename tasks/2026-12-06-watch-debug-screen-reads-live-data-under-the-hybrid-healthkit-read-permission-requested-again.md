@@ -88,6 +88,15 @@ role = "author"
 started_at = "2026-12-06T07:52:43+00:00"
 orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
 
+[[sessions]]
+host = "claude-code"
+ref = "20261206-090845-direct-bbf580ae4"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T08:08:45+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
 [[reviews]]
 run_id = "7e518b1a-de75-4ec7-8251-0c6c8ba3053d"
 model_family = "codex"
@@ -111,6 +120,14 @@ verdict = "pass"
 reviewed_commit = "194b5ca82d2627759fa4ff30d41c3231984f9bdd"
 reviewed_paths = ["Trio Watch App Extension/App/TrioWatchApp.swift", "Trio Watch App Extension/ComplicationViews.swift", "Trio Watch App Extension/Devices/WatchCGMHost.swift", "Trio Watch App Extension/State/WatchState.swift", "Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift", "Trio Watch App Extension/Views/Main/TrioMainWatchView.swift", "Trio Watch App Tests/Unit Tests.swift", "Trio Watch Complication/TrioWatchComplication.swift", "TrioTests/WatchComplicationTests.swift"]
 recorded_at = "2026-12-06T07:58:17+00:00"
+
+[[reviews]]
+run_id = "8ccd5354-69ac-4bb7-82db-a6a561e0ff4b"
+model_family = "codex"
+verdict = "pass"
+reviewed_commit = "bbf580ae4c95baee7db087e57eace034c460b1f0"
+reviewed_paths = ["Trio Watch App Extension/State/WatchState.swift"]
+recorded_at = "2026-12-06T09:16:03+00:00"
 +++
 
 ## Intent

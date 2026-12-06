@@ -71,3 +71,16 @@ Built with `./ci/local-build.sh --include-untracked` from Trio-dev on 2026-12-06
 
 - R34: right after the upgrade, before a sample uuid is persisted, one HealthKit fallback reading (about 5 min) can be missed.
 - R35: HealthKit fallback edge cases beyond review round 5 go to a follow-up task.
+
+
+## Build 244 (2026-12-06)
+
+1.0.2 (244) was uploaded to TestFlight and processed at 10:14 local time. It carries the following.
+
+- **TRIO-148:** the watch acquisition arm is on by default again. G7SensorKit c2d7516 is pushed, and patch 02 is repinned to it.
+- **TRIO-149:** the watch debug screen shows live values, and the watch asks for HealthKit read access.
+- **TRIO-150:** the watch pages scroll horizontally in the order alarm, chart, main, debug. The main screen shows the BLE source line, and the corner delta shows its age.
+
+The first archive attempt failed at `WatchState.swift:1048`, an actor-isolation error. It was fixed in feature bbf580ae4 (codex PASS), folded into 09, and rebuilt.
+
+Feature branch head: bbf580ae4. Each task's on-watch AC-4 is the operator's to check on this build.

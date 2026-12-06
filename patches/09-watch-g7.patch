@@ -1,12 +1,12 @@
-From 0a3ea1b7238e83fd0e7b006a05e0d5cdadc78d32 Mon Sep 17 00:00:00 2001
+From 1c5b9a29db02f9e258a52daf61926db06f683f4b Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 08:54:45 +0100
+Date: Sun, 6 Dec 2026 09:08:07 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
-Trio-Patch-Feature-Tip: 924cfc7b966666d9c4768f27aecc58ca8b65538a
-Trio-Patch-Generated: 2026-12-06T07:54:27Z
+Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
+Trio-Patch-Generated: 2026-12-06T08:07:47Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -14,7 +14,7 @@ Trio-Patch-Source-Commits:
  7c0c910718f8fd8909bd353441e9b3610d4448ff feat: watch-error-reporting
  afad43283f160c99ee90f547982d06b732f6457b feat: cloud-logging
  c6152f21c5001b73572908cf6b99a3a982dd9f09 feat: patch-metadata
- 924cfc7b966666d9c4768f27aecc58ca8b65538a feat: watch-g7
+ 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9 feat: watch-g7
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
@@ -23,7 +23,7 @@ Trio-Patch-Source-PatchIds:
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- e578119661124404c3f51c7e5b0e680de26ae92f
+ c9f4131cc123f3ee2dd20372474ddfb85acea2af
 ---
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
@@ -2492,7 +2492,7 @@ index 2e5c1cf99..023593387 100644
  </dict>
  </plist>
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index 557a3b3b2..c4dbd541e 100644
+index 557a3b3b2..3a2920a11 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
 @@ -145,6 +145,16 @@ import WidgetKit
@@ -2714,7 +2714,7 @@ index 557a3b3b2..c4dbd541e 100644
 +        refreshShownReading()
 +        // turned back on: register now rather than at the next launch
 +        if !disabled {
-+            WatchHealthKitFallback.shared.requestAuthorizationIfNeededAndRegister()
++            Task { @MainActor in WatchHealthKitFallback.shared.requestAuthorizationIfNeededAndRegister() }
 +        }
 +    }
 +
