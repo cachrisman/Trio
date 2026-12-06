@@ -97,3 +97,10 @@ enum WatchMessageKeys {
     static let forecastConeMax = "forecastConeMax"
     static let forecastLines = "forecastLines"
 }
+
+extension WatchMessageKeys {
+    // Carbs Required "Log Carbs" action (watch -> phone, with reply)
+    static let logCarbsGrams = "logCarbsGrams"
+    static let logCarbsAlertID = "logCarbsAlertID"
+    static let logCarbsResult = "logCarbsResult"
+}
