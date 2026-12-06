@@ -152,14 +152,17 @@ struct GlucoseTrendView: View {
             if isReadingDirectly {
                 directReadingStatus
             } else {
-                Text(
+                (Text(
                     isWatchStateDated ?
                         String(localized: "STALE DATA", comment: "Information displayed when watch app data outdated or stale.") :
                         state
                         .lastLoopTime ?? "--"
-                )
-                .font(.system(size: minutesAgoFontSize))
-                .fontWidth(isWatchStateDated ? .expanded : .standard)
+                ) + sourceSuffix)
+                    .font(.system(size: minutesAgoFontSize))
+                    .fontWidth(isWatchStateDated ? .expanded : .standard)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.55)
             }
 
             Spacer()
@@ -178,13 +181,43 @@ struct GlucoseTrendView: View {
                     .fontWidth(.expanded)
             } else if let readingDate = state.glucoseValues.last?.date {
                 let readingMinutes = max(0, Int(now.timeIntervalSince(readingDate) / 60))
-                Text(String(localized: "\(readingMinutes) min", comment: "Watch: age of the shown glucose reading")) + ageSuffix
+                Text(String(localized: "\(readingMinutes) min", comment: "Watch: age of the shown glucose reading")) + ageSuffix +
+                    sourceSuffix
             }
         }
         .font(.system(size: minutesAgoFontSize))
         .multilineTextAlignment(.center)
         .lineLimit(2)
-        .minimumScaleFactor(0.8)
+        .minimumScaleFactor(0.55)
+    }
+
+    /// Where the shown reading comes from, then how the watch's own link is doing: " · BLE · N today" (N = the watch's
+    /// own readings since midnight, left out at 0), " · Phone" or " · HealthKit"; then " · stalled" (yellow) or
+    /// " · no direct" (red) from the link-stall tier.
+    private var sourceSuffix: Text {
+        let separator = Text(verbatim: " · ").foregroundStyle(.secondary)
+        var suffix: Text
+        switch state.shownSource {
+        case .own:
+            let count = WatchGlucoseHistoryStore.shared.bleReadingsSinceMidnight(now: now)
+            suffix = separator + Text(verbatim: "BLE")
+            if count > 0 {
+                suffix = suffix + separator + Text(String(localized: "\(count) today", comment: "Watch: the watch's own readings since midnight"))
+            }
+        case .phone:
+            suffix = separator + Text(verbatim: "Phone")
+        case .healthKit:
+            suffix = separator + Text(verbatim: "HealthKit")
+        }
+        switch WatchLinkStall.shared.tier {
+        case .stalled:
+            suffix = suffix + separator + Text(verbatim: "stalled").foregroundStyle(.yellow)
+        case .unavailable:
+            suffix = suffix + separator + Text(verbatim: "no direct").foregroundStyle(Color.loopRed)
+        case .none:
+            break
+        }
+        return suffix
     }
 
     /// The warmup's minutes left while it counts down, else the sensor's state text.
