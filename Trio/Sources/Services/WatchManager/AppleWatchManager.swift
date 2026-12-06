@@ -299,16 +299,6 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
         }
     }
 
-    /// Attempts to reestablish the Watch connection if it becomes unreachable
-    private func retryConnection() {
-        guard let session = session else { return }
-
-        if !session.isReachable {
-            debug(.watch, "Reactivating watch session")
-            session.activate()
-        }
-    }
-
     /// Prepares the current state data to be sent to the Watch
     /// - Returns: WatchState containing current glucose readings and trends and determination infos for displaying cob and iob in the view, or nil when there is nothing to send
     func setupWatchState() async -> WatchState? {
@@ -905,6 +895,11 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
             return
         }
 
+        guard activationState == .activated else {
+            debug(.watch, "Watch session activation completed in non-activated state \(activationState.rawValue)")
+            return
+        }
+
         info(.watch, "Watch session activated, state \(activationState.rawValue), reachable: \(session.isReachable)")
 
         // Try to send initial data after activation
@@ -1118,10 +1113,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
         // A reachable watch asks for the state itself.
         guard !session.isReachable else { return }
 
-        // Try to reconnect after a short delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            self?.retryConnection()
-        }
+        debug(.watch, "Watch became unreachable, waiting for the system to reconnect")
     }
 
     /// Processes bolus requests received from the Watch
