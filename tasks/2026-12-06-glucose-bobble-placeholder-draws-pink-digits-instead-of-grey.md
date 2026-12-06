@@ -44,7 +44,7 @@ met_commit = "f280e2153646b98d55c87e8b3cbf93a617eb097c"
 
 [[acceptance]]
 id = "AC-3"
-text = "On build 245, the Bobble in the watch face editor's complication gallery shows grey dashes, not pink"
+text = "On the next build, the Bobble in the watch face editor's complication gallery shows grey sample digits with no arrow and no delta, not pink"
 owner = "operator"
 phase = "post-deploy"
 state = "open"

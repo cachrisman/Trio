@@ -1,12 +1,12 @@
-From bed671ac67376a75970674b86308c5e1543135ff Mon Sep 17 00:00:00 2001
+From c13e031fb70f2248e023334c78731a7e24b3ee4d Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 13:51:31 +0100
+Date: Sun, 6 Dec 2026 15:17:46 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-06T12:51:11Z
+Trio-Patch-Generated: 2026-12-06T14:17:11Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -28,7 +28,7 @@ Trio-Patch-Source-PatchIds:
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
  .../ComplicationState.swift                   |   77 +
- .../ComplicationViews.swift                   |  173 +-
+ .../ComplicationViews.swift                   |  174 +-
  .../Devices/WatchCGMHost.swift                |    3 +
  .../Devices/WatchHealthKitFallback.swift      |  711 ++++++
  .../Devices/WatchLinkStall.swift              |   93 +
@@ -40,14 +40,14 @@ Trio-Patch-Source-PatchIds:
  Trio Watch App Extension/Info.plist           |    4 +
  .../State/WatchState.swift                    |  184 +-
  .../TrioWatchApp.entitlements                 |    4 +
- .../Diagnostics/WatchDiagnosticsView.swift    | 1045 +++++++++
+ .../Diagnostics/WatchDiagnosticsView.swift    | 1035 +++++++++
  .../Views/Glucose/GlucoseTrendView.swift      |   45 +-
  .../Views/Main/TrioMainWatchView.swift        |  156 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
  .../WatchGlucoseHistoryStore.swift            |  251 ++
  .../ComplicationLogTests.swift                |  226 ++
  .../ComplicationReloadGateTests.swift         |  702 ++++++
- Trio Watch App Tests/Unit Tests.swift         | 1286 ++++++++++
+ Trio Watch App Tests/Unit Tests.swift         | 1287 ++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  189 ++
  .../TrioWatchComplication.swift               |   13 +-
@@ -80,9 +80,9 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationFastPathPolicyTests.swift     |   53 +
  .../ComplicationTransferAgeGateTests.swift    |   52 +
  TrioTests/SleepModeProviderTests.swift        |  187 ++
- TrioTests/WatchComplicationTests.swift        |  263 +++
+ TrioTests/WatchComplicationTests.swift        |  270 +++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10653 insertions(+), 117 deletions(-)
+ 57 files changed, 10652 insertions(+), 117 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -397,7 +397,7 @@ index c78e77eae..90289cf9a 100644
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
-index 68545fca2..e82b2d48d 100644
+index 68545fca2..3ec299f2a 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
 +++ b/Trio Watch App Extension/ComplicationViews.swift	
 @@ -6,6 +6,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
@@ -465,7 +465,7 @@ index 68545fca2..e82b2d48d 100644
          isStale = !isPlaceholder && state.isStale(at: referenceDate)
          isLoopStale = !isPlaceholder && state.isLoopStale(at: referenceDate)
          isLoopUnknown = !isPlaceholder && state.loopDate == nil
-@@ -157,11 +169,100 @@ struct ComplicationModel {
+@@ -157,11 +169,101 @@ struct ComplicationModel {
          case .iob: return displayedState.iob
          case .gauge: return glucoseText
          case .chart,
@@ -491,9 +491,10 @@ index 68545fca2..e82b2d48d 100644
 +        isPlaceholder ? ComplicationState.missingValue : Self.bobbleAge(from: displayedState.date, at: referenceDate)
 +    }
 +
-+    /// The delta, when Small Line is Delta, the reading is fresh and the delta is known; nil otherwise.
++    /// The delta, when Small Line is Delta, the reading is fresh and the delta is known; nil otherwise
++    /// (including for placeholder content).
 +    var bobbleDeltaText: String? {
-+        guard displayedState.secondaryValue == .delta, !isStale,
++        guard displayedState.secondaryValue == .delta, !isStale, !isPlaceholder,
 +              displayedState.delta != ComplicationState.missingValue, !displayedState.delta.isEmpty
 +        else { return nil }
 +        return displayedState.delta
@@ -567,7 +568,7 @@ index 68545fca2..e82b2d48d 100644
      var loopFreshness: ComplicationState.LoopFreshness {
          displayedState.loopFreshness(at: referenceDate)
      }
-@@ -199,8 +300,24 @@ struct ComplicationModel {
+@@ -199,8 +301,24 @@ struct ComplicationModel {
          isStale ? ageText : displayedState.plainText(for: displayedState.secondaryValue, withArrow: trendArrow.isEmpty)
      }
  
@@ -593,7 +594,7 @@ index 68545fca2..e82b2d48d 100644
      }
  
      var gaugeValue: Double {
-@@ -270,6 +387,8 @@ struct ComplicationCircularContent: View {
+@@ -270,6 +388,8 @@ struct ComplicationCircularContent: View {
                  iob
              case .loop:
                  loop
@@ -602,7 +603,7 @@ index 68545fca2..e82b2d48d 100644
              }
          }
          .fontDesign(.rounded)
-@@ -318,6 +437,46 @@ struct ComplicationCircularContent: View {
+@@ -318,6 +438,46 @@ struct ComplicationCircularContent: View {
      }
  }
  
@@ -649,7 +650,7 @@ index 68545fca2..e82b2d48d 100644
  struct ComplicationCornerMain: View {
      let model: ComplicationModel
  
-@@ -336,7 +495,8 @@ struct ComplicationCornerMain: View {
+@@ -336,7 +496,8 @@ struct ComplicationCornerMain: View {
              case .gauge:
                  Text(model.cornerMainText).foregroundStyle(model.glucoseTextColor)
              case .chart,
@@ -659,7 +660,7 @@ index 68545fca2..e82b2d48d 100644
                  model.glucoseWithArrowText
              }
          }
-@@ -369,7 +529,8 @@ struct ComplicationCornerLabel: View {
+@@ -369,7 +530,8 @@ struct ComplicationCornerLabel: View {
                      : "COB \(model.cobText) · \(model.glucoseText)"
              )
          case .chart,
@@ -669,7 +670,7 @@ index 68545fca2..e82b2d48d 100644
              Text(model.cornerText)
          case .loop:
              Text("Loop \(model.loopTimeText)")
-@@ -383,7 +544,8 @@ struct ComplicationRectangularContent: View {
+@@ -383,7 +545,8 @@ struct ComplicationRectangularContent: View {
      var body: some View {
          Group {
              switch model.kind {
@@ -679,7 +680,7 @@ index 68545fca2..e82b2d48d 100644
                  glucose
              case .gauge:
                  gauge
-@@ -531,6 +693,7 @@ struct ComplicationInlineContent: View {
+@@ -531,6 +694,7 @@ struct ComplicationInlineContent: View {
          case .chart,
               .gauge,
               .glucose,
@@ -2860,10 +2861,10 @@ index 1f5229716..d067f55ad 100644
  		<string>$(APP_GROUP_ID)</string>
 diff --git a/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift
 new file mode 100644
-index 000000000..8126a3d81
+index 000000000..455b97902
 --- /dev/null
 +++ b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift	
-@@ -0,0 +1,1045 @@
+@@ -0,0 +1,1035 @@
 +import G7SensorKit
 +import SwiftUI
 +import WatchKit
@@ -2875,7 +2876,6 @@ index 000000000..8126a3d81
 +    @State private var confirmationClearWorkItem: DispatchWorkItem? // coalesce overlapping clears
 +
 +    @State private var ringPending: Int = 0
-+    @State private var ringBytes: UInt64 = 0
 +    @State private var drainCount: Int = 0
 +    @State private var drainBytes: UInt64 = 0
 +    @State private var isLoadingLogFiles: Bool = false
@@ -3193,7 +3193,7 @@ index 000000000..8126a3d81
 +            HStack {
 +                Text("Watch Logs:")
 +                Spacer()
-+                Text(WatchDiagnosticsLabels.logRingText(pending: ringPending, bytes: ringBytes))
++                Text(WatchDiagnosticsLabels.logRingText(pending: ringPending))
 +                    .foregroundColor(.secondary)
 +            }
 +            HStack {
@@ -3250,14 +3250,6 @@ index 000000000..8126a3d81
 +                nextSeq: (defaults.object(forKey: "WatchLogRing.nextSeq") as? NSNumber)?.uint64Value ?? 1,
 +                ackedSeq: (defaults.object(forKey: "WatchLogRing.ackedSeq") as? NSNumber)?.uint64Value ?? 0
 +            )
-+            var ringTotal: UInt64 = 0
-+            if let ringFiles = try? fileManager.contentsOfDirectory(
-+                at: WatchLogRing.defaultDirectory, includingPropertiesForKeys: [.fileSizeKey]
-+            ) {
-+                for file in ringFiles {
-+                    ringTotal += UInt64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-+                }
-+            }
 +
 +            if let containerURL = sharedContainerURL {
 +                let drainsDir = containerURL.appendingPathComponent("logs", isDirectory: true)
@@ -3278,7 +3270,6 @@ index 000000000..8126a3d81
 +
 +            await MainActor.run {
 +                ringPending = pending
-+                ringBytes = ringTotal
 +                drainCount = dcCount
 +                drainBytes = dcBytes
 +                isLoadingLogFiles = false
@@ -3899,9 +3890,9 @@ index 000000000..8126a3d81
 +        return .red
 +    }
 +
-+    /// Pending entries still to send, and the bytes the ring keeps as acknowledged history.
-+    static func logRingText(pending: Int, bytes: UInt64) -> String {
-+        "\(pending) to send · \(formatBytes(bytes)) kept"
++    /// Pending entries still to send to the phone.
++    static func logRingText(pending: Int) -> String {
++        "\(pending) to send"
 +    }
 +
 +    static func formatBytes(_ bytes: UInt64) -> String {
@@ -5591,7 +5582,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..81f96a9da 100644
+index 4c787dafb..be6d31578 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -6810,7 +6801,7 @@ index 4c787dafb..81f96a9da 100644
  }
  
  // MARK: - Bolus Confirmation Crown Hint Tests
-@@ -369,3 +1567,91 @@ import WatchKit
+@@ -369,3 +1567,92 @@ import WatchKit
          #expect(!g7.sameSensor(built, ["sensorID": "ABC123", "activatedAt": Date(timeIntervalSince1970: 1000)]))
      }
  }
@@ -6850,8 +6841,9 @@ index 4c787dafb..81f96a9da 100644
 +        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: -95, ageS: 30) == .red)
 +    }
 +
-+    @Test("Log row separates entries to send from kept bytes") func logRing() {
-+        #expect(WatchDiagnosticsLabels.logRingText(pending: 0, bytes: 965_632) == "0 to send · 943 KB kept")
++    @Test("Log row shows only the entries still to send") func logRing() {
++        #expect(WatchDiagnosticsLabels.logRingText(pending: 0) == "0 to send")
++        #expect(WatchDiagnosticsLabels.logRingText(pending: 12) == "12 to send")
 +    }
 +}
 +
@@ -11548,7 +11540,7 @@ index 000000000..ebf00a399
 +    }
 +}
 diff --git a/TrioTests/WatchComplicationTests.swift b/TrioTests/WatchComplicationTests.swift
-index fb3f5f8b7..b42021378 100644
+index fb3f5f8b7..bb8dd7c12 100644
 --- a/TrioTests/WatchComplicationTests.swift
 +++ b/TrioTests/WatchComplicationTests.swift
 @@ -26,6 +26,10 @@ import WatchConnectivity
@@ -11562,7 +11554,7 @@ index fb3f5f8b7..b42021378 100644
      @Test("Stored complication settings decode") func settingsDecode() throws {
          let json = #"""
          {"watchComplicationCornerValue": "cob", "watchComplicationSecondaryValue": "loopAge",
-@@ -183,6 +187,208 @@ import WatchConnectivity
+@@ -183,6 +187,215 @@ import WatchConnectivity
          #expect(makeModel(.iob, state, at: staleDate).cornerMainText == "--")
      }
  
@@ -11657,6 +11649,13 @@ index fb3f5f8b7..b42021378 100644
 +        var empty = state
 +        empty.delta = ""
 +        #expect(makeModel(.glucoseBobble, empty, at: now).bobbleDeltaText == nil)
++
++        let placeholder = ComplicationModel(
++            kind: .glucoseBobble,
++            state: state,
++            rendering: ComplicationRendering(referenceDate: now, isPlaceholder: true)
++        )
++        #expect(placeholder.bobbleDeltaText == nil)
 +    }
 +
 +    @Test("The Bobble's tint and digit colours follow colour mode, staleness and rendering") func bobbleColors() {
@@ -11771,7 +11770,7 @@ index fb3f5f8b7..b42021378 100644
      @Test("Slot text follows the chosen value") func slotText() {
          var state = ComplicationState.sample(units: "mmol/L", date: now)
          state.trend = "FortyFiveUp"
-@@ -379,6 +585,63 @@ import WatchConnectivity
+@@ -379,6 +592,63 @@ import WatchConnectivity
          #expect(arrows(unknown.cornerMainText + unknown.cornerText) == 0)
      }
  

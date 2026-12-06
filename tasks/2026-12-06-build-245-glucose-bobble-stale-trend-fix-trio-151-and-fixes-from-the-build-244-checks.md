@@ -40,3 +40,15 @@ added_at = 2026-12-06
 The next fork build after build 244 (`23f0f7ca9`, on TestFlight 2026-12-06 10:15). It bundles TRIO-151 (Glucose Bobble: no arrow and a closed ring when the reading is stale or the trend is unknown) with whatever fixes come out of the build 244 on-device checks. Children join this project as they are filed.
 
 Nothing here builds or deploys until the operator asks. The build 244 checks finish first, and the operator decides then whether build 245 ships.
+
+
+## Build 245 (2026-12-06)
+
+Trio 1.0.2 (245) was built from dev fe94925b2 (16 patches), uploaded to TestFlight, and recorded as release trio-v1.0.2-245-localCI. The build took 14m 23s, the upload 7m 15s. It carries:
+
+- **TRIO-151:** the Bobble draws no arrow and a closed ring when stale or the trend is unknown.
+- **TRIO-153:** honest labels on the watch debug screen.
+- **TRIO-154:** a grey Bobble placeholder.
+- **TRIO-155:** PR #1853's reading-aligned age ticks, the "Show Reading Age" label and localised age strings.
+
+Each task's on-watch AC is the operator's to check on this build.
