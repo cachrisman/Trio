@@ -2,7 +2,7 @@
 uid = "01a24a73-e7f9-7373-abb8-78a5fc0cd242"
 key = "TRIO-151"
 title = "Glucose Bobble complication: no arrow and a closed ring when the reading is stale or the trend is unknown"
-status = "in-progress"
+status = "review"
 kind = "code"
 source = "human"
 created = 2026-12-06
@@ -16,8 +16,14 @@ id = "AC-1"
 text = "The fork's Glucose Bobble complication draws no trend arrow and an unbroken ring when the reading is stale or the trend is unknown, as in nightscout/Trio#1853, and its tests cover both cases"
 owner = "agent"
 phase = "pre-review"
-state = "open"
+state = "met"
 added_at = 2026-12-06
+evidence_kind = "commit"
+evidence = "4e3acdc8d"
+met_at = 2026-12-06
+met_ts = "2026-12-06T11:34:54+01:00"
+met_by = "claude-code"
+met_commit = "4e3acdc8da63564d0b74acc6bb6a984c9f2a71fc"
 
 [[acceptance]]
 id = "AC-2"
@@ -52,6 +58,14 @@ verdict = "pass"
 reviewed_commit = "644d9e3905a097786fd815d84278a8efcdfeae5a"
 reviewed_paths = ["Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift", "Trio/Sources/Services/ContactImage/ContactPicture.swift", "Trio Watch App Extension/ComplicationViews.swift", "TrioTests/WatchComplicationTests.swift"]
 recorded_at = "2026-12-06T10:33:59+00:00"
+
+[[reviews]]
+run_id = "d9d3794f-6ad4-4735-aee9-a18bba8059d4"
+model_family = "codex"
+verdict = "pass"
+reviewed_commit = "772e4b8b333433d183d9758d5212cc2339e5dcf9"
+reviewed_paths = ["Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift", "Trio/Sources/Services/ContactImage/ContactPicture.swift", "Trio Watch App Extension/ComplicationViews.swift", "TrioTests/WatchComplicationTests.swift"]
+recorded_at = "2026-12-06T10:36:22+00:00"
 +++
 
 ## Intent
