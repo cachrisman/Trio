@@ -1,12 +1,12 @@
-From 0ca07bc11e8d90809d49c1d2a0cb1ecfcd49ea49 Mon Sep 17 00:00:00 2001
+From bed671ac67376a75970674b86308c5e1543135ff Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 13:04:42 +0100
+Date: Sun, 6 Dec 2026 13:51:31 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-06T12:04:22Z
+Trio-Patch-Generated: 2026-12-06T12:51:11Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -27,7 +27,7 @@ Trio-Patch-Source-PatchIds:
 ---
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
- .../ComplicationState.swift                   |   68 +
+ .../ComplicationState.swift                   |   77 +
  .../ComplicationViews.swift                   |  173 +-
  .../Devices/WatchCGMHost.swift                |    3 +
  .../Devices/WatchHealthKitFallback.swift      |  711 ++++++
@@ -49,8 +49,8 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationReloadGateTests.swift         |  702 ++++++
  Trio Watch App Tests/Unit Tests.swift         | 1286 ++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
- .../GlucoseBobbleComplication.swift           |  184 ++
- .../TrioWatchComplication.swift               |   12 +-
+ .../GlucoseBobbleComplication.swift           |  189 ++
+ .../TrioWatchComplication.swift               |   13 +-
  Trio Watch Shared/ComplicationLogBuffer.swift |  520 +++++
  .../GlucoseComplicationSnapshot.swift         |   96 +
  .../TrioComplicationDataStore.swift           | 2062 +++++++++++++++++
@@ -80,9 +80,9 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationFastPathPolicyTests.swift     |   53 +
  .../ComplicationTransferAgeGateTests.swift    |   52 +
  TrioTests/SleepModeProviderTests.swift        |  187 ++
- TrioTests/WatchComplicationTests.swift        |  238 ++
+ TrioTests/WatchComplicationTests.swift        |  263 +++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10613 insertions(+), 117 deletions(-)
+ 57 files changed, 10653 insertions(+), 117 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -295,7 +295,7 @@ index 887eef11e..b2954d16c 100644
          guard !completed.contains(where: { $0 === task }) else { return }
          completed.append(task)
 diff --git a/Trio Watch App Extension/ComplicationState.swift b/Trio Watch App Extension/ComplicationState.swift
-index c78e77eae..e85f7ad3b 100644
+index c78e77eae..90289cf9a 100644
 --- a/Trio Watch App Extension/ComplicationState.swift	
 +++ b/Trio Watch App Extension/ComplicationState.swift	
 @@ -17,6 +17,15 @@ struct ComplicationSlotSettings {
@@ -314,7 +314,23 @@ index c78e77eae..e85f7ad3b 100644
  }
  
  struct ComplicationState: Codable, Equatable {
-@@ -255,6 +264,65 @@ struct ComplicationState: Codable, Equatable {
+@@ -179,6 +188,15 @@ struct ComplicationState: Codable, Equatable {
+             .filter { $0 > now && $0 < end }
+     }
+ 
++    /// One date per minute of the reading's age (up to 60 minutes), so the age text (Bobble and corner) changes
++    /// exactly when the reading turns a minute older. Timeline entries only; they cost no reload budget.
++    func ageTransitionDates(after now: Date, within span: TimeInterval) -> [Date] {
++        let end = now.addingTimeInterval(span)
++        return (1 ... 60)
++            .map { date.addingTimeInterval(TimeInterval($0 * 60)) }
++            .filter { $0 > now && $0 < end }
++    }
++
+     enum LoopFreshness {
+         case fresh
+         case late
+@@ -255,6 +273,65 @@ struct ComplicationState: Codable, Equatable {
      }
  }
  
@@ -381,7 +397,7 @@ index c78e77eae..e85f7ad3b 100644
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
-index 68545fca2..7429519a0 100644
+index 68545fca2..e82b2d48d 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
 +++ b/Trio Watch App Extension/ComplicationViews.swift	
 @@ -6,6 +6,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
@@ -464,11 +480,11 @@ index 68545fca2..7429519a0 100644
 +    static func bobbleAge(from reading: Date, at reference: Date) -> String {
 +        let seconds = max(0, Int(reference.timeIntervalSince(reading)))
 +        let minutes = seconds / 60
-+        if minutes < 1 { return "NOW" }
-+        if minutes < 60 { return "\(minutes)m" }
++        if minutes < 1 { return String(localized: "NOW", comment: "Glucose Bobble reading age under one minute") }
++        if minutes < 60 { return String(localized: "\(minutes)m", comment: "Glucose Bobble reading age in minutes") }
 +        let hours = minutes / 60
-+        if hours < 24 { return "\(hours)h" }
-+        return "\(hours / 24)d"
++        if hours < 24 { return String(localized: "\(hours)h", comment: "Glucose Bobble reading age in hours") }
++        return String(localized: "\(hours / 24)d", comment: "Glucose Bobble reading age in days")
 +    }
 +
 +    var bobbleAgeText: String {
@@ -622,7 +638,7 @@ index 68545fca2..7429519a0 100644
 +    }
 +
 +    private var accessibilityText: String {
-+        if model.isPlaceholder { return "No glucose data" }
++        if model.isPlaceholder { return String(localized: "No glucose data", comment: "Glucose Bobble spoken label when there is no reading") }
 +        var parts = [model.glucoseText]
 +        if let delta = model.bobbleDeltaText { parts.append(delta) }
 +        if model.bobble.showMinutesAgo { parts.append(model.bobbleAgeText) }
@@ -6958,10 +6974,10 @@ index 000000000..37df6ef54
 +}
 diff --git a/Trio Watch Complication/GlucoseBobbleComplication.swift b/Trio Watch Complication/GlucoseBobbleComplication.swift
 new file mode 100644
-index 000000000..cd57d2910
+index 000000000..9f21e2325
 --- /dev/null
 +++ b/Trio Watch Complication/GlucoseBobbleComplication.swift	
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,189 @@
 +import SwiftUI
 +import WidgetKit
 +
@@ -7042,7 +7058,8 @@ index 000000000..cd57d2910
 +        let entries = Self.timelineDates(
 +            anchor: anchor,
 +            state: loaded.content.state,
-+            includeLoop: loaded.bobble.ringStyle == .loopStatus
++            includeLoop: loaded.bobble.ringStyle == .loopStatus,
++            includeAge: loaded.bobble.showMinutesAgo
 +        ).map {
 +            TrioGlucoseEntry(date: $0, content: loaded.content)
 +        }
@@ -7080,8 +7097,9 @@ index 000000000..cd57d2910
 +
 +    /// One entry per minute for 30 minutes so the age text advances without a reload, then every 5 minutes through 55
 +    /// and every 15 minutes through 240 so a multi-hour reload drought stays honest (entries are budget-free), plus the
-+    /// moments the reading or loop turns stale, and, when the ring shows the loop, the moments the loop turns late or overdue.
-+    static func timelineDates(anchor: Date, state: ComplicationState, includeLoop: Bool = false) -> [Date] {
++    /// moments the reading or loop turns stale, when the ring shows the loop, the moments the loop turns late or overdue,
++    /// and, when the age is shown, each minute the reading turns older (reading-aligned, so the 5-minute grid cannot miss one).
++    static func timelineDates(anchor: Date, state: ComplicationState, includeLoop: Bool = false, includeAge: Bool = false) -> [Date] {
 +        var offsets = (0 ..< 30).map { $0 * 60 }
 +        offsets += stride(from: 30, through: 55, by: 5).map { $0 * 60 }
 +        offsets += stride(from: 60, through: 240, by: 15).map { $0 * 60 }
@@ -7089,6 +7107,9 @@ index 000000000..cd57d2910
 +        var transitions = state.staleTransitionDates(after: anchor, within: 240 * 60)
 +        if includeLoop {
 +            transitions += state.loopFreshnessTransitionDates(after: anchor, within: 240 * 60)
++        }
++        if includeAge {
++            transitions += state.ageTransitionDates(after: anchor, within: 240 * 60)
 +        }
 +        let all = (grid + transitions).sorted()
 +        var unique: [Date] = []
@@ -7147,10 +7168,10 @@ index 000000000..cd57d2910
 +    }
 +}
 diff --git a/Trio Watch Complication/TrioWatchComplication.swift b/Trio Watch Complication/TrioWatchComplication.swift
-index 2b1465c2d..3aba3ca3d 100644
+index 2b1465c2d..3098639d6 100644
 --- a/Trio Watch Complication/TrioWatchComplication.swift	
 +++ b/Trio Watch Complication/TrioWatchComplication.swift	
-@@ -50,12 +50,12 @@ struct TrioGlucoseProvider: TimelineProvider {
+@@ -50,12 +50,13 @@ struct TrioGlucoseProvider: TimelineProvider {
              return
          }
  
@@ -7161,11 +7182,12 @@ index 2b1465c2d..3aba3ca3d 100644
              + state.staleTransitionDates(after: now, within: Self.timelineSpan)
              + state.loopFreshnessTransitionDates(after: now, within: Self.timelineSpan)
 -        let entries = dates.sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
++            + state.ageTransitionDates(after: now, within: Self.timelineSpan)
 +        let entries = Set(dates).sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
          completion(Timeline(entries: entries, policy: .atEnd))
      }
  
-@@ -86,7 +86,10 @@ struct TrioComplicationEntryView: View {
+@@ -86,7 +87,10 @@ struct TrioComplicationEntryView: View {
              rendering: ComplicationRendering(
                  referenceDate: entry.date,
                  isPlaceholder: entry.content.isPlaceholder,
@@ -7177,7 +7199,7 @@ index 2b1465c2d..3aba3ca3d 100644
              )
          )
          switch family {
-@@ -118,7 +121,7 @@ struct TrioComplicationEntryView: View {
+@@ -118,7 +122,7 @@ struct TrioComplicationEntryView: View {
          #endif
          default:
              ZStack {
@@ -7186,7 +7208,7 @@ index 2b1465c2d..3aba3ca3d 100644
                      AccessoryWidgetBackground()
                  }
                  ComplicationCircularContent(model: model)
-@@ -281,6 +284,7 @@ struct TrioWatchComplication: Widget {
+@@ -281,6 +285,7 @@ struct TrioWatchComplication: Widget {
          TrioIobComplication()
          TrioChartComplication()
          TrioLoopComplication()
@@ -10194,7 +10216,7 @@ index 94a0108db..34f3c75e5 100644
              .rotationEffect(.degrees(90))
 diff --git a/Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift b/Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift
 new file mode 100644
-index 000000000..150a30cc7
+index 000000000..12d4afc19
 --- /dev/null
 +++ b/Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift
 @@ -0,0 +1,187 @@
@@ -10336,7 +10358,7 @@ index 000000000..150a30cc7
 +                    "Color, the delta (Small Line) and when a reading counts as stale follow the Color Mode, Small Line and Mark Stale After settings above."
 +                )
 +            ) {
-+                Toggle("Show Minutes Since Reading", isOn: $state.glucoseBobbleComplication.showMinutesAgo)
++                Toggle("Show Reading Age", isOn: $state.glucoseBobbleComplication.showMinutesAgo)
 +            }
 +            .listRowBackground(Color.chart)
 +
@@ -11526,7 +11548,7 @@ index 000000000..ebf00a399
 +    }
 +}
 diff --git a/TrioTests/WatchComplicationTests.swift b/TrioTests/WatchComplicationTests.swift
-index fb3f5f8b7..4bc41d649 100644
+index fb3f5f8b7..b42021378 100644
 --- a/TrioTests/WatchComplicationTests.swift
 +++ b/TrioTests/WatchComplicationTests.swift
 @@ -26,6 +26,10 @@ import WatchConnectivity
@@ -11749,7 +11771,7 @@ index fb3f5f8b7..4bc41d649 100644
      @Test("Slot text follows the chosen value") func slotText() {
          var state = ComplicationState.sample(units: "mmol/L", date: now)
          state.trend = "FortyFiveUp"
-@@ -379,6 +585,38 @@ import WatchConnectivity
+@@ -379,6 +585,63 @@ import WatchConnectivity
          #expect(arrows(unknown.cornerMainText + unknown.cornerText) == 0)
      }
  
@@ -11783,6 +11805,31 @@ index fb3f5f8b7..4bc41d649 100644
 +        #expect(offsets.last == span)
 +        let tail = Array(offsets.dropFirst(30))
 +        #expect(zip(tail, tail.dropFirst()).allSatisfy { $1 - $0 == 5 * 60 })
++    }
++
++    @Test("The age gets a timeline date at each minute of the reading's first hour") func ageTransitionDates() {
++        var state = ComplicationState.sample(units: "mg/dL", date: now.addingTimeInterval(-90))
++        let span: TimeInterval = 2 * 60 * 60
++        let dates = state.ageTransitionDates(after: now, within: span)
++        #expect(dates.count == 59)
++        #expect(dates.first == state.date.addingTimeInterval(120))
++        #expect(dates.last == state.date.addingTimeInterval(3600))
++        #expect(zip(dates, dates.dropFirst()).allSatisfy { $1.timeIntervalSince($0) == 60 })
++
++        // Reading-aligned dates past the 30-minute mark that the anchor-based 5-minute grid would miss.
++        let late = state.date.addingTimeInterval(37 * 60)
++        #expect(dates.contains(late))
++        let grid = ComplicationModel.timelineGridDates(from: now, span: span, step: 5 * 60)
++        #expect(!grid.contains(late))
++        #expect(dates == Array(Set(dates)).sorted())
++
++        state.date = now.addingTimeInterval(-2 * 60 * 60)
++        #expect(state.ageTransitionDates(after: now, within: span).isEmpty)
++
++        state.date = now.addingTimeInterval(-90)
++        let short = state.ageTransitionDates(after: now, within: 10 * 60)
++        #expect(short.count == 10)
++        #expect(short.allSatisfy { $0 < now.addingTimeInterval(10 * 60) })
 +    }
 +
      @Test("Placeholder has no reading and a neutral colour") func placeholder() {
