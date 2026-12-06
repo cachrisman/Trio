@@ -1,12 +1,12 @@
-From 26de121318257aea3edddcac5ab1e99b30741637 Mon Sep 17 00:00:00 2001
+From ebc0d69c898c2feb9762684a0e7a1e8a63f20086 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 03:13:33 +0100
+Date: Sun, 6 Dec 2026 03:29:40 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 9f01460b2c18fe8f9495600494e9f434a25cb476
-Trio-Patch-Generated: 2026-12-06T02:13:14Z
+Trio-Patch-Feature-Tip: 67caba27e9215d14f33a363355f454212564ce50
+Trio-Patch-Generated: 2026-12-06T02:29:22Z
 Trio-Patch-Source-Commits:
  433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
  baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
@@ -14,7 +14,7 @@ Trio-Patch-Source-Commits:
  f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
  eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
  a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 9f01460b2c18fe8f9495600494e9f434a25cb476 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 67caba27e9215d14f33a363355f454212564ce50 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
@@ -23,28 +23,28 @@ Trio-Patch-Source-PatchIds:
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 3d7f063d46e1b62c2367f480d2ecfd113dc382f8
+ 35618b24f0f7bcb87414983900a85339da008f62
 ---
  .../App/TrioWatchApp.swift                    |   33 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
  .../ComplicationState.swift                   |   68 +
  .../ComplicationViews.swift                   |  149 +-
  .../Devices/WatchCGMHost.swift                |    2 +
- .../Devices/WatchHealthKitFallback.swift      |  614 +++++
+ .../Devices/WatchHealthKitFallback.swift      |  526 +++++
  .../Devices/WatchLinkStall.swift              |   93 +
  .../Devices/WatchReadingIngest.swift          |  183 ++
  .../Helper/ComplicationLogForwarder.swift     |  252 ++
  .../Helper/WatchLogger+Legacy.swift           |   18 +
  .../Helper/WatchResidentTelemetry.swift       |  140 ++
  .../Helper/WatchTelemetryRing.swift           |  324 +++
- .../State/WatchState.swift                    |  163 +-
+ .../State/WatchState.swift                    |  166 +-
  .../Diagnostics/WatchDiagnosticsView.swift    |  944 ++++++++
  .../Views/Main/TrioMainWatchView.swift        |  128 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
  .../WatchGlucoseHistoryStore.swift            |  241 ++
  .../ComplicationLogTests.swift                |  226 ++
  .../ComplicationReloadGateTests.swift         |  702 ++++++
- Trio Watch App Tests/Unit Tests.swift         | 1092 +++++++++
+ Trio Watch App Tests/Unit Tests.swift         | 1146 +++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  184 ++
  .../TrioWatchComplication.swift               |    8 +-
@@ -79,7 +79,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  167 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 54 files changed, 9962 insertions(+), 93 deletions(-)
+ 54 files changed, 9931 insertions(+), 93 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -627,10 +627,10 @@ index c47e36b98..efdb4bae7 100644
              case .unreliableData:
 diff --git a/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
 new file mode 100644
-index 000000000..1546667fc
+index 000000000..83e3d1376
 --- /dev/null
 +++ b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift	
-@@ -0,0 +1,614 @@
+@@ -0,0 +1,526 @@
 +import Foundation
 +import HealthKit
 +
@@ -640,8 +640,9 @@ index 000000000..1546667fc
 +    let mgDl: Int
 +    /// `BloodGlucose.Direction` raw value ("Flat", "FortyFiveUp", ...), derived from the delta to the previous sample.
 +    let trend: String
-+    /// Formatted like the phone's ("+3", "-2", "+0.2"), in the unit the watch shows; "--" without a previous sample.
-+    let delta: String
++    /// The previous sample's mg/dL, nil when there is no plausible previous sample. Unit-free on purpose: `WatchState`
++    /// formats the delta with the unit current when the reading is shown, so a unit change can't leave a stale delta.
++    let previousMgDl: Int?
 +}
 +
 +/// Fork layer (TRIO-113): a HealthKit glucose observer registered at process launch, so a background relaunch for
@@ -652,10 +653,6 @@ index 000000000..1546667fc
 +
 +    /// Called on the main actor for every accepted reading, after it is in the history store.
 +    var onReading: ((WatchHealthKitReading) -> Void)?
-+
-+    /// Nil-anchor bootstrap sample cap (`HKSampleQuery`, descending): enough for the latest sample plus delta/trend
-+    /// context in a dense CGM window, without the unbounded batch an anchored pull would return.
-+    private static let bootstrapSampleLimit = 64
 +
 +    /// The HealthKit background-delivery watchdog allows 15 s; complete the observer callback well inside that.
 +    private static let fetchTimeoutSeconds: TimeInterval = 10.0
@@ -868,65 +865,23 @@ index 000000000..1546667fc
 +            WatchLogger.shared.log("⚠️ hk_observer_nil_anchor fire_id=\(fireId)")
 +        }
 +
-+        // Nil anchor: cap to 24 h. With an anchor: no date cap.
++        // Nil anchor: one anchored query bounded to 24 h by its predicate. With an anchor: no date cap. The same query
++        // yields the samples and the anchor that covers them, so no sample can fall between processing and the anchor
++        // (a separate "anchor at now" query would skip samples written, with a past startDate, in between).
++        var predicate: NSPredicate?
 +        if anchor == nil {
 +            let twentyFourHoursAgo = Date().addingTimeInterval(-24 * 3600)
-+            let bootstrapPredicate = HKQuery.predicateForSamples(
++            predicate = HKQuery.predicateForSamples(
 +                withStart: twentyFourHoursAgo,
 +                end: nil,
 +                options: .strictStartDate
 +            )
-+            // No durable anchor: a descending `HKSampleQuery`, so a positive limit still returns the newest samples
-+            // (anchored queries enumerate oldest-first).
-+            let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
-+            let sampleQuery = HKSampleQuery(
-+                sampleType: bgType,
-+                predicate: bootstrapPredicate,
-+                limit: Self.bootstrapSampleLimit,
-+                sortDescriptors: [sort]
-+            ) { [weak self] _, samples, error in
-+                let batch = Self.sampleBatch(samples as? [HKQuantitySample], mgDlUnit: mgDlUnit)
-+                Task { @MainActor in
-+                    guard let self else {
-+                        completionGate.complete(outcome: "skipped")
-+                        return
-+                    }
-+                    if error != nil {
-+                        self.finishFetch(
-+                            fireId: fireId,
-+                            anchorWasNil: true,
-+                            batch: batch,
-+                            newAnchor: nil,
-+                            error: error,
-+                            completionGate: completionGate
-+                        )
-+                        return
-+                    }
-+                    self.finishFetch(
-+                        fireId: fireId,
-+                        anchorWasNil: true,
-+                        batch: batch,
-+                        newAnchor: nil,
-+                        error: nil,
-+                        completionGate: completionGate,
-+                        onSuccessAfterApply: {
-+                            self.establishTimelineAnchorAfterBootstrap(
-+                                store: store,
-+                                bgType: bgType,
-+                                fireId: fireId,
-+                                completionGate: completionGate
-+                            )
-+                        }
-+                    )
-+                }
-+            }
-+            store.execute(sampleQuery)
-+            return
 +        }
++        let anchorWasNil = anchor == nil
 +
 +        let query = HKAnchoredObjectQuery(
 +            type: bgType,
-+            predicate: nil,
++            predicate: predicate,
 +            anchor: anchor,
 +            limit: HKObjectQueryNoLimit,
 +            resultsHandler: { [weak self] _, samples, _, newAnchor, error in
@@ -941,7 +896,7 @@ index 000000000..1546667fc
 +                    }
 +                    self.finishFetch(
 +                        fireId: fireId,
-+                        anchorWasNil: false,
++                        anchorWasNil: anchorWasNil,
 +                        batch: batch,
 +                        newAnchor: anchorData,
 +                        error: error,
@@ -967,50 +922,60 @@ index 000000000..1546667fc
 +        HKUnit.gramUnit(with: .milli).unitDivided(by: .literUnit(with: .deci))
 +    }
 +
-+    /// Shared post-fetch processing for both the bootstrap (`HKSampleQuery`) and the incremental
-+    /// (`HKAnchoredObjectQuery`) path. Persists the anchor when `newAnchor` is non-nil (incremental path); the
-+    /// bootstrap anchor is established separately by `establishTimelineAnchorAfterBootstrap`.
++    /// Runs `process`, then persists `newAnchor` (when non-nil), and returns `process`'s outcome. The anchor is saved
++    /// only after the samples it covers were processed, so a failure before this point re-reads them next fire.
++    nonisolated static func processBatchThenPersistAnchor(
++        newAnchor: Data?,
++        process: () -> String,
++        persist: (Data) -> Void
++    ) -> String {
++        let outcome = process()
++        if let newAnchor {
++            persist(newAnchor)
++        }
++        return outcome
++    }
++
++    /// Shared post-fetch processing for the bootstrap (nil anchor, 24 h predicate) and incremental
++    /// `HKAnchoredObjectQuery`. Completes the gate exactly once on every path.
 +    private func finishFetch(
 +        fireId: UUID,
 +        anchorWasNil: Bool,
 +        batch: [Sample],
 +        newAnchor: Data?,
 +        error: Error?,
-+        completionGate: HKObserverCompletionGate,
-+        onSuccessAfterApply: (() -> Void)? = nil
++        completionGate: HKObserverCompletionGate
 +    ) {
-+        let dataStore = TrioComplicationDataStore.shared
-+        let finishNonError: (String) -> Void = { outcome in
-+            if let onSuccessAfterApply {
-+                onSuccessAfterApply()
-+            } else {
-+                completionGate.complete(outcome: outcome)
-+            }
-+        }
-+
 +        if let error {
 +            WatchLogger.shared.log("❌ hk_observer_query_error fire_id=\(fireId) error=\(error.localizedDescription)")
 +            completionGate.complete(outcome: "failed")
 +            return
 +        }
 +
-+        // Stable batch events: `hk_sample_query_batch` (bootstrap `HKSampleQuery`) vs `hk_anchored_query_batch`
-+        // (incremental `HKAnchoredObjectQuery`), split so Better Stack filters are not misleading.
++        // Stable batch events: `hk_sample_query_batch` (first fetch, nil anchor; kept although it is now an anchored
++        // query) vs `hk_anchored_query_batch` (incremental), split so Better Stack filters are not misleading.
 +        let batchEventName = anchorWasNil ? "hk_sample_query_batch" : "hk_anchored_query_batch"
 +        WatchLogger.shared.log(
 +            "event=\(batchEventName) fire_id=\(fireId) anchor_was_nil=\(anchorWasNil) samples_count=\(batch.count)"
 +        )
 +        WatchResidentTelemetry.emitSample(checkpoint: "hk_batch", activationSequence: nil)
 +
-+        if let newAnchor {
-+            dataStore.saveHKGlucoseAnchor(newAnchor)
-+        }
++        let outcome = Self.processBatchThenPersistAnchor(
++            newAnchor: newAnchor,
++            process: { applyBatch(fireId: fireId, anchorWasNil: anchorWasNil, batch: batch) },
++            persist: { TrioComplicationDataStore.shared.saveHKGlucoseAnchor($0) }
++        )
++        completionGate.complete(outcome: outcome)
++    }
 +
++    /// Picks the newest sample, derives delta/trend, updates history and hands the reading to `onReading`. Returns the
++    /// observer outcome ("fetched" or "skipped").
++    private func applyBatch(fireId: UUID, anchorWasNil: Bool, batch: [Sample]) -> String {
++        let dataStore = TrioComplicationDataStore.shared
 +        let sortedByDate = batch.sorted { $0.date > $1.date }
 +        guard let latest = sortedByDate.first else {
 +            WatchLogger.shared.log("⚠️ hk_observer_no_new_samples fire_id=\(fireId)")
-+            finishNonError("skipped")
-+            return
++            return "skipped"
 +        }
 +
 +        let latestEpoch = latest.date.timeIntervalSince1970
@@ -1022,8 +987,7 @@ index 000000000..1546667fc
 +        let sameValue = Int(latestMgDl.rounded()) == Int(dataStore.hkLastReceivedGlucoseValueMgDl().rounded())
 +        if knownEpoch, sameValue {
 +            WatchLogger.shared.log("⚠️ hk_observer_skipped_known_epoch fire_id=\(fireId) epoch=\(Int(latestEpoch))")
-+            finishNonError("skipped")
-+            return
++            return "skipped"
 +        }
 +
 +        var previousMgDl: Double?
@@ -1044,13 +1008,15 @@ index 000000000..1546667fc
 +        let plausibilityOK = timeDelta > 0 && timeDelta < 15 * 60
 +
 +        let hkMgDl = Int(latestMgDl.rounded()) // canonical integer mg/dL (HealthKit delivers integer-valued Double)
++        var previousForDelta: Int?
 +        var deltaString = "--"
 +        var trendString = ""
 +        var trendDerived = false
 +
 +        if let prev = previousMgDl, plausibilityOK {
 +            let deltaInt = Int((latestMgDl - prev).rounded())
-+            // Display the delta in the watch's unit; the mg/dL delta picks the trend bucket.
++            previousForDelta = Int(prev.rounded())
++            // Log only; the shown delta is formatted by `WatchState` in the unit current at display time.
 +            deltaString = Self.displayDeltaString(
 +                previousMgDl: Int(prev.rounded()),
 +                currentMgDl: hkMgDl,
@@ -1082,62 +1048,8 @@ index 000000000..1546667fc
 +                source: "hk"
 +            )
 +        )
-+        onReading?(WatchHealthKitReading(date: readingDate, mgDl: hkMgDl, trend: trendString, delta: deltaString))
-+        if let onSuccessAfterApply {
-+            onSuccessAfterApply()
-+        } else {
-+            completionGate.complete(outcome: "fetched")
-+        }
-+    }
-+
-+    /// After a successful bounded `HKSampleQuery` bootstrap, persist an `HKQueryAnchor` at the current timeline
-+    /// ("samples from `Date()` onward" + `.strictStartDate` is typically an empty forward window), so the next observer
-+    /// cycle uses the incremental `HKAnchoredObjectQuery` instead of repeating the bootstrap. Completes the gate when
-+    /// the establishment query finishes (success or failure), so the observer callback is not released before the
-+    /// anchor write attempt.
-+    ///
-+    /// Memory safety: this uses `HKObjectQueryNoLimit`, but boundedness relies on the predicate yielding an effectively
-+    /// empty forward timeline, not on the limit.
-+    private func establishTimelineAnchorAfterBootstrap(
-+        store: HKHealthStore,
-+        bgType: HKQuantityType,
-+        fireId: UUID,
-+        completionGate: HKObserverCompletionGate
-+    ) {
-+        let now = Date()
-+        let predicate = HKQuery.predicateForSamples(withStart: now, end: nil, options: .strictStartDate)
-+        let anchorQuery = HKAnchoredObjectQuery(
-+            type: bgType,
-+            predicate: predicate,
-+            anchor: nil,
-+            limit: HKObjectQueryNoLimit,
-+            resultsHandler: { _, samples, _, newAnchor, error in
-+                if let error {
-+                    WatchLogger.shared.log(
-+                        "⚠️ hk_bootstrap_anchor_establish_failed fire_id=\(fireId) error=\(error.localizedDescription)"
-+                    )
-+                    completionGate.complete(outcome: "failed")
-+                    return
-+                }
-+                guard let newAnchor,
-+                      let anchorData = try? NSKeyedArchiver.archivedData(
-+                          withRootObject: newAnchor,
-+                          requiringSecureCoding: true
-+                      )
-+                else {
-+                    WatchLogger.shared.log("⚠️ hk_bootstrap_anchor_establish_no_anchor fire_id=\(fireId)")
-+                    completionGate.complete(outcome: "failed")
-+                    return
-+                }
-+                TrioComplicationDataStore.shared.saveHKGlucoseAnchor(anchorData)
-+                let n = (samples as? [HKQuantitySample])?.count ?? 0
-+                WatchLogger.shared.log(
-+                    "✅ hk_bootstrap_anchor_established fire_id=\(fireId) timeline_predicate_samples_count=\(n)"
-+                )
-+                completionGate.complete(outcome: "fetched")
-+            }
-+        )
-+        store.execute(anchorQuery)
++        onReading?(WatchHealthKitReading(date: readingDate, mgDl: hkMgDl, trend: trendString, previousMgDl: previousForDelta))
++        return "fetched"
 +    }
 +
 +    // MARK: - Trend and delta
@@ -2292,7 +2204,7 @@ index 000000000..e813567f1
 +    }
 +}
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index 557a3b3b2..b1292152a 100644
+index 557a3b3b2..3469c1943 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
 @@ -145,6 +145,16 @@ import WidgetKit
@@ -2474,7 +2386,7 @@ index 557a3b3b2..b1292152a 100644
          // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
          let ownDates = own.map(\.0.dateString)
          let phoneOnly = phoneGlucoseValues.filter { phone in
-@@ -956,8 +1016,39 @@ import WidgetKit
+@@ -956,8 +1016,42 @@ import WidgetKit
          }
      }
  
@@ -2506,7 +2418,10 @@ index 557a3b3b2..b1292152a 100644
 +        let inRange = Decimal(reading.mgDl) > range.low && Decimal(reading.mgDl) < range.high
 +        currentGlucoseColorString = inRange ? "#ffffff" : range.color(reading.mgDl).toHexString()
 +        trend = reading.trend
-+        delta = reading.delta
++        // formatted now, in the current unit, so a unit change since the reading arrived can't leave a stale delta
++        delta = reading.previousMgDl.map {
++            WatchHealthKitFallback.displayDeltaString(previousMgDl: $0, currentMgDl: reading.mgDl, isMmol: range.isMmol)
++        } ?? "--"
 +    }
 +
      private func showPhoneReadings() {
@@ -2515,7 +2430,7 @@ index 557a3b3b2..b1292152a 100644
          glucoseValues = phoneGlucoseValues
          currentGlucose = phoneBubble.currentGlucose
          currentGlucoseColorString = phoneBubble.colorString
-@@ -965,12 +1056,18 @@ import WidgetKit
+@@ -965,12 +1059,18 @@ import WidgetKit
          delta = phoneBubble.delta
      }
  
@@ -2537,7 +2452,7 @@ index 557a3b3b2..b1292152a 100644
          let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
          guard delay > 0 else { return }
          let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
-@@ -1069,21 +1166,40 @@ extension WatchState {
+@@ -1069,21 +1169,40 @@ extension WatchState {
      }
  
      /// The reading the glucose bubble shows, whichever source it is from.
@@ -2581,7 +2496,7 @@ index 557a3b3b2..b1292152a 100644
              let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
              WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
          } catch {
-@@ -1123,8 +1239,11 @@ extension WatchState {
+@@ -1123,8 +1242,11 @@ extension WatchState {
          return low < high ? low ... high : nil
      }
  
@@ -5104,7 +5019,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..dc8b9465f 100644
+index 4c787dafb..67ea2661b 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -5142,7 +5057,7 @@ index 4c787dafb..dc8b9465f 100644
      // MARK: - Bolus requests that must not be sent
  
      @Test("Zero bolus is refused on the watch", arguments: [
-@@ -289,6 +313,1074 @@ import WatchKit
+@@ -289,6 +313,1128 @@ import WatchKit
              ComplicationRingStop(location: 1, colorHex: "#A35CE6")
          ])
      }
@@ -5854,8 +5769,62 @@ index 4c787dafb..dc8b9465f 100644
 +        ))
 +    }
 +
-+    private func makeHealthKitReading(date: Date, mgDl: Int = 150) -> WatchHealthKitReading {
-+        WatchHealthKitReading(date: date, mgDl: mgDl, trend: "FortyFiveUp", delta: "+4")
++    private func makeHealthKitReading(date: Date, mgDl: Int = 150, previousMgDl: Int? = 146) -> WatchHealthKitReading {
++        WatchHealthKitReading(date: date, mgDl: mgDl, trend: "FortyFiveUp", previousMgDl: previousMgDl)
++    }
++
++    @Test("displayDeltaString formats the same mg/dL inputs per unit")
++    func testDisplayDeltaStringPerUnit() {
++        #expect(WatchHealthKitFallback.displayDeltaString(previousMgDl: 140, currentMgDl: 150, isMmol: false) == "+10")
++        #expect(WatchHealthKitFallback.displayDeltaString(previousMgDl: 140, currentMgDl: 150, isMmol: true) == "+0.6")
++        #expect(WatchHealthKitFallback.displayDeltaString(previousMgDl: 150, currentMgDl: 140, isMmol: false) == "-10")
++        #expect(WatchHealthKitFallback.displayDeltaString(previousMgDl: 150, currentMgDl: 140, isMmol: true) == "-0.6")
++    }
++
++    @Test("A shown HealthKit reading's delta follows a later unit change, and is -- without a previous sample")
++    func testHealthKitDeltaFollowsUnitChange() throws {
++        let stores = installSeamStores()
++        defer { stores.restore() }
++        let state = WatchState()
++        state.setAppActive(false)
++        defer { state.glucoseRange = WatchGlucoseRange() }
++
++        let now = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970))
++        acceptPhone(state, newest: now.addingTimeInterval(-120))
++        state.glucoseRange = WatchGlucoseRange(isMmol: false)
++        state.applyHealthKitReading(makeHealthKitReading(date: now.addingTimeInterval(-30), mgDl: 150, previousMgDl: 140))
++        #expect(state.shownSource == .healthKit)
++        #expect(state.delta == "+10")
++
++        state.glucoseRange = WatchGlucoseRange(isMmol: true)
++        state.refreshShownReading(now: now)
++        #expect(state.shownSource == .healthKit)
++        #expect(state.delta == "+0.6")
++
++        state.applyHealthKitReading(makeHealthKitReading(date: now.addingTimeInterval(-10), mgDl: 152, previousMgDl: nil))
++        #expect(state.delta == "--")
++    }
++
++    @Test("The anchor is persisted only after the batch is processed, and not when there is none")
++    func testAnchorPersistedAfterProcessing() {
++        var events: [String] = []
++        let anchor = Data([1, 2, 3])
++        let outcome = WatchHealthKitFallback.processBatchThenPersistAnchor(
++            newAnchor: anchor,
++            process: { events.append("process"); return "fetched" },
++            persist: { events.append("persist \($0.count)") }
++        )
++        #expect(outcome == "fetched")
++        #expect(events == ["process", "persist 3"])
++
++        events = []
++        let skipped = WatchHealthKitFallback.processBatchThenPersistAnchor(
++            newAnchor: nil,
++            process: { events.append("process"); return "skipped" },
++            persist: { events.append("persist \($0.count)") }
++        )
++        #expect(skipped == "skipped")
++        #expect(events == ["process"])
 +    }
 +
 +    @Test("A fresh HealthKit reading newer than the phone's by over 60 s is shown and published as HealthKit")

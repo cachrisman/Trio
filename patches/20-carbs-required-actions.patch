@@ -1,12 +1,12 @@
-From 889987ae695b7ce5da7fcef8a60e9b8df6d325ff Mon Sep 17 00:00:00 2001
+From 1df95f83b0c41f70e641c88de5322255f8d54b10 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 03:14:45 +0100
+Date: Sun, 6 Dec 2026 03:30:47 +0100
 Subject: [PATCH] feat: carbs-required-actions
 
 Trio-Patch-Source-Branch: hstack/20
 Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 691103671119d098356cc8e3ff0943841fe9d878
-Trio-Patch-Generated: 2026-12-06T02:14:35Z
+Trio-Patch-Feature-Tip: d39dc5966a04d871f1ba40f3c80436f8f013121a
+Trio-Patch-Generated: 2026-12-06T02:30:38Z
 Trio-Patch-Source-Commits:
  433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
  baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
@@ -14,16 +14,16 @@ Trio-Patch-Source-Commits:
  f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
  eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
  a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 9f01460b2c18fe8f9495600494e9f434a25cb476 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
- 57fa40136f36b90205844536cab8054c2d8d1e2a feat: watch-session-crash-guard
- 9ab9ccea375ce34e6aa5385df5b781d33340436b feat: phone-ble-observer-telemetry
- 3abb5779d1b98359958e8e6a4ecff69817b92d12 feat: temp-target-default-tab
- 51eeb102fab2c103cafde99624265dd2df8c4e9e feat: ns-backfill-on-pull
- b8aa82d4a13482a5d2273f7146bf7dd658d1ea16 feat: treatments-bolus-mode
- 22e72575afb840db611790526fd30bbc86b3b3a3 feat: pull-to-loop-rearm
- 805bfa1f6bc702713621b6d6be1f57a8d720d7dc feat: filestorage-append-probe-log
- c50df87c065b78e45f819b4554867d4b05b6eb23 feat: live-activity-big-glucose
- 691103671119d098356cc8e3ff0943841fe9d878 feat: carbs-required-actions
+ 67caba27e9215d14f33a363355f454212564ce50 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 8ffbacb1a8f437570f3ca26b0fb147d18ccc229a feat: watch-session-crash-guard
+ 181b260274f2eb24fc91cb43b3476b3497eb25ec feat: phone-ble-observer-telemetry
+ 28d21ee9ecf4a00d12c81eb167fe2b932f4b6bc5 feat: temp-target-default-tab
+ 310bc74699fb4c3f11bf722c8a7e455872cc371f feat: ns-backfill-on-pull
+ d00b1f79e57a8131f02454637029586fd730ae9c feat: treatments-bolus-mode
+ 84de2fda9b62d6ddd36bfdd7bf93e9f70d56e6b7 feat: pull-to-loop-rearm
+ 3d8986b163f1f92e7084455cf620b4129b937523 feat: filestorage-append-probe-log
+ 2bff7a4d2d1956b6cfa007bb06c2a57f5adc6b6a feat: live-activity-big-glucose
+ d39dc5966a04d871f1ba40f3c80436f8f013121a feat: carbs-required-actions
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
@@ -32,7 +32,7 @@ Trio-Patch-Source-PatchIds:
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 3d7f063d46e1b62c2367f480d2ecfd113dc382f8
+ 35618b24f0f7bcb87414983900a85339da008f62
  0e451418c463ad17682bda785df648e0892d9781
  5d2e2b24674b6e763a152615dc7d20dea086dc5c
  492b650f7cb97b4fe97aa75b97efe926e26cac36

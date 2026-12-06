@@ -16,16 +16,28 @@ id = "AC-1"
 text = "Plan Task 11 steps done and statically reviewed (diff vs base, deletions listed)"
 owner = "agent"
 phase = "pre-review"
-state = "open"
+state = "met"
 added_at = 2026-12-05
+evidence_kind = "commit"
+evidence = "be24967f0 — regenerated 05/09/10/13/16/20 + 04 deleted; each patch applied to hstack/<prev> equals hstack/NN; deletions inventoried (51 hunks, 0 unexplained, TRIO-136 body); codex round 2 PASS"
+met_at = 2026-12-06
+met_ts = "2026-12-06T03:19:37+01:00"
+met_by = "claude-code"
+met_commit = "be24967f02d2c4df4f7638d3d330e876cf2420c4"
 
 [[acceptance]]
 id = "AC-2"
 text = "patch-test.sh passes with audit PASS"
 owner = "agent"
 phase = "pre-review"
-state = "open"
+state = "met"
 added_at = 2026-12-05
+evidence_kind = "commit"
+evidence = "be24967f0 — patch-test.sh: all 16 patches applied, patch-audit PASSED (38 warnings), DeviceDataManager sentinel present"
+met_at = 2026-12-06
+met_ts = "2026-12-06T03:19:37+01:00"
+met_by = "claude-code"
+met_commit = "be24967f02d2c4df4f7638d3d330e876cf2420c4"
 
 [[sessions]]
 host = "claude-code"
