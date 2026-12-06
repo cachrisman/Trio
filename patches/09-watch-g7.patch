@@ -1,12 +1,12 @@
-From ebc0d69c898c2feb9762684a0e7a1e8a63f20086 Mon Sep 17 00:00:00 2001
+From 95f908ff8c76c313c4c94b2459700e71382d09e7 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 03:29:40 +0100
+Date: Sun, 6 Dec 2026 03:45:25 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 67caba27e9215d14f33a363355f454212564ce50
-Trio-Patch-Generated: 2026-12-06T02:29:22Z
+Trio-Patch-Feature-Tip: 59451a54df8c221b72f58820e0701e7bc66662c5
+Trio-Patch-Generated: 2026-12-06T02:45:08Z
 Trio-Patch-Source-Commits:
  433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
  baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
@@ -14,7 +14,7 @@ Trio-Patch-Source-Commits:
  f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
  eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
  a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 67caba27e9215d14f33a363355f454212564ce50 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 59451a54df8c221b72f58820e0701e7bc66662c5 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
@@ -23,34 +23,34 @@ Trio-Patch-Source-PatchIds:
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 35618b24f0f7bcb87414983900a85339da008f62
+ 5ee958ea38d66bc5d08d3abc255711893cae1eef
 ---
  .../App/TrioWatchApp.swift                    |   33 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
  .../ComplicationState.swift                   |   68 +
  .../ComplicationViews.swift                   |  149 +-
  .../Devices/WatchCGMHost.swift                |    2 +
- .../Devices/WatchHealthKitFallback.swift      |  526 +++++
+ .../Devices/WatchHealthKitFallback.swift      |  596 +++++
  .../Devices/WatchLinkStall.swift              |   93 +
  .../Devices/WatchReadingIngest.swift          |  183 ++
  .../Helper/ComplicationLogForwarder.swift     |  252 ++
  .../Helper/WatchLogger+Legacy.swift           |   18 +
  .../Helper/WatchResidentTelemetry.swift       |  140 ++
  .../Helper/WatchTelemetryRing.swift           |  324 +++
- .../State/WatchState.swift                    |  166 +-
+ .../State/WatchState.swift                    |  176 +-
  .../Diagnostics/WatchDiagnosticsView.swift    |  944 ++++++++
  .../Views/Main/TrioMainWatchView.swift        |  128 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
  .../WatchGlucoseHistoryStore.swift            |  241 ++
  .../ComplicationLogTests.swift                |  226 ++
  .../ComplicationReloadGateTests.swift         |  702 ++++++
- Trio Watch App Tests/Unit Tests.swift         | 1146 +++++++++
+ Trio Watch App Tests/Unit Tests.swift         | 1184 ++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  184 ++
  .../TrioWatchComplication.swift               |    8 +-
  Trio Watch Shared/ComplicationLogBuffer.swift |  520 +++++
  .../GlucoseComplicationSnapshot.swift         |   96 +
- .../TrioComplicationDataStore.swift           | 2047 +++++++++++++++++
+ .../TrioComplicationDataStore.swift           | 2062 +++++++++++++++++
  Trio Watch Shared/WatchForkSwitches.swift     |   46 +
  .../G7StructuredTelemetryLogLine.swift        |   22 +
  Trio/Sources/Helpers/GlucoseHueColor.swift    |   41 +
@@ -79,7 +79,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  167 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 54 files changed, 9931 insertions(+), 93 deletions(-)
+ 54 files changed, 10064 insertions(+), 93 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -627,10 +627,10 @@ index c47e36b98..efdb4bae7 100644
              case .unreliableData:
 diff --git a/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
 new file mode 100644
-index 000000000..83e3d1376
+index 000000000..a9c386f62
 --- /dev/null
 +++ b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift	
-@@ -0,0 +1,526 @@
+@@ -0,0 +1,596 @@
 +import Foundation
 +import HealthKit
 +
@@ -643,6 +643,8 @@ index 000000000..83e3d1376
 +    /// The previous sample's mg/dL, nil when there is no plausible previous sample. Unit-free on purpose: `WatchState`
 +    /// formats the delta with the unit current when the reading is shown, so a unit change can't leave a stale delta.
 +    let previousMgDl: Int?
++    /// The HealthKit `uuid` of the sample, so a deletion of it in the Health app can drop the shown reading.
++    let sampleUUID: UUID?
 +}
 +
 +/// Fork layer (TRIO-113): a HealthKit glucose observer registered at process launch, so a background relaunch for
@@ -884,8 +886,9 @@ index 000000000..83e3d1376
 +            predicate: predicate,
 +            anchor: anchor,
 +            limit: HKObjectQueryNoLimit,
-+            resultsHandler: { [weak self] _, samples, _, newAnchor, error in
++            resultsHandler: { [weak self] _, samples, deletedObjects, newAnchor, error in
 +                let batch = Self.sampleBatch(samples as? [HKQuantitySample], mgDlUnit: mgDlUnit)
++                let deletedUUIDs = (deletedObjects ?? []).map(\.uuid)
 +                let anchorData = newAnchor.flatMap {
 +                    try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true)
 +                }
@@ -898,6 +901,7 @@ index 000000000..83e3d1376
 +                        fireId: fireId,
 +                        anchorWasNil: anchorWasNil,
 +                        batch: batch,
++                        deletedUUIDs: deletedUUIDs,
 +                        newAnchor: anchorData,
 +                        error: error,
 +                        completionGate: completionGate
@@ -912,10 +916,11 @@ index 000000000..83e3d1376
 +    private struct Sample {
 +        let date: Date
 +        let mgDl: Double
++        let uuid: UUID
 +    }
 +
 +    private nonisolated static func sampleBatch(_ samples: [HKQuantitySample]?, mgDlUnit: HKUnit) -> [Sample] {
-+        (samples ?? []).map { Sample(date: $0.startDate, mgDl: $0.quantity.doubleValue(for: mgDlUnit)) }
++        (samples ?? []).map { Sample(date: $0.startDate, mgDl: $0.quantity.doubleValue(for: mgDlUnit), uuid: $0.uuid) }
 +    }
 +
 +    private nonisolated static var mgDlUnit: HKUnit {
@@ -942,6 +947,7 @@ index 000000000..83e3d1376
 +        fireId: UUID,
 +        anchorWasNil: Bool,
 +        batch: [Sample],
++        deletedUUIDs: [UUID],
 +        newAnchor: Data?,
 +        error: Error?,
 +        completionGate: HKObserverCompletionGate
@@ -962,10 +968,53 @@ index 000000000..83e3d1376
 +
 +        let outcome = Self.processBatchThenPersistAnchor(
 +            newAnchor: newAnchor,
-+            process: { applyBatch(fireId: fireId, anchorWasNil: anchorWasNil, batch: batch) },
++            process: {
++                // deletions first, so a deleted sample can neither be shown nor seed a delta for this batch's samples
++                applyDeletions(fireId: fireId, deletedUUIDs: deletedUUIDs)
++                let live = batch.filter { !deletedUUIDs.contains($0.uuid) }
++                return applyBatch(fireId: fireId, anchorWasNil: anchorWasNil, batch: live)
++            },
 +            persist: { TrioComplicationDataStore.shared.saveHKGlucoseAnchor($0) }
 +        )
 +        completionGate.complete(outcome: outcome)
++    }
++
++    /// Drops the shown HealthKit reading and the stored last-received pair when their sample was deleted in HealthKit.
++    /// History is left as is: `WatchGlucoseHistoryStore` has no removal API.
++    private func applyDeletions(fireId: UUID, deletedUUIDs: [UUID]) {
++        guard !deletedUUIDs.isEmpty else { return }
++        let matchedShown = deletedUUIDs.contains { WatchState.shared.removeHealthKitReading(sampleUUID: $0) }
++        let dataStore = TrioComplicationDataStore.shared
++        // A deleted stored sample must neither seed a delta nor make a same-batch replacement with an earlier timestamp
++        // look like old backfill. With no persisted uuid (e.g. first run after upgrade) a deletion does not reset the pair.
++        if let storedUUID = dataStore.hkLastReceivedGlucoseSampleUUID(), deletedUUIDs.contains(storedUUID) {
++            dataStore.setHKLastReceivedGlucoseEpoch(0)
++            dataStore.setHKLastReceivedGlucoseValueMgDl(0)
++            dataStore.setHKLastReceivedGlucoseSampleUUID(nil)
++        }
++        WatchLogger.shared.log(
++            "event=hk_observer_deleted fire_id=\(fireId) deleted_count=\(deletedUUIDs.count) matched_shown=\(matchedShown)"
++        )
++    }
++
++    enum LatestSampleDecision: Equatable {
++        /// Newer than the stored last-received sample, or a same-epoch correction: derive, store and show it.
++        case process
++        /// Same epoch and same value as the stored sample: a re-fire.
++        case duplicate
++        /// Older than the stored sample (HealthKit backfill delivered out of order): history only.
++        case olderBackfill
++    }
++
++    nonisolated static func decideLatest(
++        latestEpoch: TimeInterval,
++        latestMgDl: Double,
++        storedEpoch: TimeInterval,
++        storedMgDl: Double
++    ) -> LatestSampleDecision {
++        if latestEpoch < storedEpoch { return .olderBackfill }
++        if latestEpoch == storedEpoch, Int(latestMgDl.rounded()) == Int(storedMgDl.rounded()) { return .duplicate }
++        return .process
 +    }
 +
 +    /// Picks the newest sample, derives delta/trend, updates history and hands the reading to `onReading`. Returns the
@@ -983,11 +1032,32 @@ index 000000000..83e3d1376
 +
 +        // Skip only a true duplicate (same epoch AND same value). A same-epoch correction (different value) must
 +        // still be processed, not dropped. Keeps the idempotency guard for the common re-fire of the newest sample.
-+        let knownEpoch = latestEpoch == dataStore.hkLastReceivedGlucoseEpoch()
-+        let sameValue = Int(latestMgDl.rounded()) == Int(dataStore.hkLastReceivedGlucoseValueMgDl().rounded())
-+        if knownEpoch, sameValue {
++        let storedEpoch = dataStore.hkLastReceivedGlucoseEpoch()
++        switch Self.decideLatest(
++            latestEpoch: latestEpoch,
++            latestMgDl: latestMgDl,
++            storedEpoch: storedEpoch,
++            storedMgDl: dataStore.hkLastReceivedGlucoseValueMgDl()
++        ) {
++        case .duplicate:
 +            WatchLogger.shared.log("⚠️ hk_observer_skipped_known_epoch fire_id=\(fireId) epoch=\(Int(latestEpoch))")
 +            return "skipped"
++        case .olderBackfill:
++            // History only: no reading, delta or trend, and the stored pair never moves backwards.
++            WatchGlucoseHistoryStore.shared.insert(
++                StoredGlucoseReading(
++                    epochSeconds: Int(latestEpoch),
++                    glucoseMgDl: Int(latestMgDl.rounded()),
++                    identity: nil,
++                    source: "hk"
++                )
++            )
++            WatchLogger.shared.log(
++                "⚠️ hk_observer_backfill_older fire_id=\(fireId) epoch=\(Int(latestEpoch)) stored_epoch=\(Int(storedEpoch))"
++            )
++            return "skipped"
++        case .process:
++            break
 +        }
 +
 +        var previousMgDl: Double?
@@ -997,7 +1067,6 @@ index 000000000..83e3d1376
 +            previousMgDl = prev.mgDl
 +            previousEpoch = prev.date.timeIntervalSince1970
 +        } else {
-+            let storedEpoch = dataStore.hkLastReceivedGlucoseEpoch()
 +            if storedEpoch > 0 {
 +                previousEpoch = storedEpoch
 +                previousMgDl = dataStore.hkLastReceivedGlucoseValueMgDl()
@@ -1028,6 +1097,7 @@ index 000000000..83e3d1376
 +
 +        dataStore.setHKLastReceivedGlucoseEpoch(latestEpoch)
 +        dataStore.setHKLastReceivedGlucoseValueMgDl(latestMgDl)
++        dataStore.setHKLastReceivedGlucoseSampleUUID(latest.uuid)
 +
 +        let readingDate = latest.date
 +        let syncLag = Int(Date().timeIntervalSince(readingDate))
@@ -1048,7 +1118,7 @@ index 000000000..83e3d1376
 +                source: "hk"
 +            )
 +        )
-+        onReading?(WatchHealthKitReading(date: readingDate, mgDl: hkMgDl, trend: trendString, previousMgDl: previousForDelta))
++        onReading?(WatchHealthKitReading(date: readingDate, mgDl: hkMgDl, trend: trendString, previousMgDl: previousForDelta, sampleUUID: latest.uuid))
 +        return "fetched"
 +    }
 +
@@ -2204,7 +2274,7 @@ index 000000000..e813567f1
 +    }
 +}
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index 557a3b3b2..3469c1943 100644
+index 557a3b3b2..2a8dd5d24 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
 @@ -145,6 +145,16 @@ import WidgetKit
@@ -2386,7 +2456,7 @@ index 557a3b3b2..3469c1943 100644
          // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
          let ownDates = own.map(\.0.dateString)
          let phoneOnly = phoneGlucoseValues.filter { phone in
-@@ -956,8 +1016,42 @@ import WidgetKit
+@@ -956,8 +1016,52 @@ import WidgetKit
          }
      }
  
@@ -2398,6 +2468,16 @@ index 557a3b3b2..3469c1943 100644
 +           reading.date < held.date || (reading.date == held.date && reading.mgDl == held.mgDl) { return }
 +        healthKitReading = reading
 +        applyOwnOverlay()
++    }
++
++    /// Drops the held HealthKit reading when its sample was deleted in HealthKit, and re-runs source selection so the
++    /// phone's or the watch's own reading takes over. Returns whether the held reading matched.
++    @discardableResult
++    func removeHealthKitReading(sampleUUID: UUID) -> Bool {
++        guard let held = healthKitReading, held.sampleUUID == sampleUUID else { return false }
++        healthKitReading = nil
++        applyOwnOverlay()
++        return true
 +    }
 +
 +    /// Toggles the HealthKit fallback and re-runs source selection at once. The switch lives in a shared file that
@@ -2430,7 +2510,7 @@ index 557a3b3b2..3469c1943 100644
          glucoseValues = phoneGlucoseValues
          currentGlucose = phoneBubble.currentGlucose
          currentGlucoseColorString = phoneBubble.colorString
-@@ -965,12 +1059,18 @@ import WidgetKit
+@@ -965,12 +1069,18 @@ import WidgetKit
          delta = phoneBubble.delta
      }
  
@@ -2452,7 +2532,7 @@ index 557a3b3b2..3469c1943 100644
          let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
          guard delay > 0 else { return }
          let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
-@@ -1069,21 +1169,40 @@ extension WatchState {
+@@ -1069,21 +1179,40 @@ extension WatchState {
      }
  
      /// The reading the glucose bubble shows, whichever source it is from.
@@ -2496,7 +2576,7 @@ index 557a3b3b2..3469c1943 100644
              let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
              WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
          } catch {
-@@ -1123,8 +1242,11 @@ extension WatchState {
+@@ -1123,8 +1252,11 @@ extension WatchState {
          return low < high ? low ... high : nil
      }
  
@@ -5019,7 +5099,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..67ea2661b 100644
+index 4c787dafb..02bf1370e 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -5057,7 +5137,7 @@ index 4c787dafb..67ea2661b 100644
      // MARK: - Bolus requests that must not be sent
  
      @Test("Zero bolus is refused on the watch", arguments: [
-@@ -289,6 +313,1128 @@ import WatchKit
+@@ -289,6 +313,1166 @@ import WatchKit
              ComplicationRingStop(location: 1, colorHex: "#A35CE6")
          ])
      }
@@ -5769,8 +5849,46 @@ index 4c787dafb..67ea2661b 100644
 +        ))
 +    }
 +
-+    private func makeHealthKitReading(date: Date, mgDl: Int = 150, previousMgDl: Int? = 146) -> WatchHealthKitReading {
-+        WatchHealthKitReading(date: date, mgDl: mgDl, trend: "FortyFiveUp", previousMgDl: previousMgDl)
++    private func makeHealthKitReading(
++        date: Date,
++        mgDl: Int = 150,
++        previousMgDl: Int? = 146,
++        sampleUUID: UUID? = nil
++    ) -> WatchHealthKitReading {
++        WatchHealthKitReading(date: date, mgDl: mgDl, trend: "FortyFiveUp", previousMgDl: previousMgDl, sampleUUID: sampleUUID)
++    }
++
++    @Test("A deleted HealthKit sample drops the shown reading; a different uuid keeps it")
++    func testRemoveHealthKitReadingBySampleUUID() {
++        let stores = installSeamStores()
++        defer { stores.restore() }
++        let state = WatchState()
++        state.setAppActive(false)
++        defer { state.glucoseRange = WatchGlucoseRange() }
++
++        let now = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970))
++        let uuid = UUID()
++        acceptPhone(state, newest: now.addingTimeInterval(-120), glucose: 140)
++        state.applyHealthKitReading(makeHealthKitReading(date: now.addingTimeInterval(-30), sampleUUID: uuid))
++        #expect(state.shownSource == .healthKit)
++
++        #expect(!state.removeHealthKitReading(sampleUUID: UUID()))
++        #expect(state.shownSource == .healthKit)
++        #expect(state.currentGlucose == "150")
++
++        #expect(state.removeHealthKitReading(sampleUUID: uuid))
++        #expect(state.shownSource == .phone)
++        #expect(state.currentGlucose == "140")
++    }
++
++    @Test("The latest HealthKit sample is processed when newer or a same-epoch correction, and only backfilled when older")
++    func testDecideLatestSample() {
++        typealias F = WatchHealthKitFallback
++        #expect(F.decideLatest(latestEpoch: 200, latestMgDl: 120, storedEpoch: 100, storedMgDl: 110) == .process)
++        #expect(F.decideLatest(latestEpoch: 100, latestMgDl: 115, storedEpoch: 100, storedMgDl: 110) == .process)
++        #expect(F.decideLatest(latestEpoch: 100, latestMgDl: 110, storedEpoch: 100, storedMgDl: 110) == .duplicate)
++        #expect(F.decideLatest(latestEpoch: 50, latestMgDl: 105, storedEpoch: 100, storedMgDl: 110) == .olderBackfill)
++        #expect(F.decideLatest(latestEpoch: 50, latestMgDl: 105, storedEpoch: 0, storedMgDl: 0) == .process)
 +    }
 +
 +    @Test("displayDeltaString formats the same mg/dL inputs per unit")
@@ -7109,10 +7227,10 @@ index 000000000..5eb7edf4d
 +}
 diff --git a/Trio Watch Shared/TrioComplicationDataStore.swift b/Trio Watch Shared/TrioComplicationDataStore.swift
 new file mode 100644
-index 000000000..6f5118725
+index 000000000..4aef3d6d6
 --- /dev/null
 +++ b/Trio Watch Shared/TrioComplicationDataStore.swift	
-@@ -0,0 +1,2047 @@
+@@ -0,0 +1,2062 @@
 +import Foundation
 +import os
 +#if os(watchOS)
@@ -7461,6 +7579,7 @@ index 000000000..6f5118725
 +    private static let hkGlucoseAnchorKey = "TrioComplication_hkGlucoseAnchor"
 +    private static let hkLastReceivedGlucoseEpochKey = "TrioComplication_hkLastReceivedGlucoseEpoch"
 +    private static let hkLastReceivedGlucoseValueMgDlKey = "TrioComplication_hkLastReceivedGlucoseValueMgDl"
++    private static let hkLastReceivedGlucoseSampleUUIDKey = "TrioComplication_hkLastReceivedGlucoseSampleUUID"
 +    static let latencyValidityWindowSeconds = 600
 +
 +    /// Reused for structured log fields (reading_date); avoids per-call allocation.
@@ -7838,6 +7957,20 @@ index 000000000..6f5118725
 +
 +    func setHKLastReceivedGlucoseValueMgDl(_ value: Double) {
 +        appGroupDefaults?.set(value, forKey: Self.hkLastReceivedGlucoseValueMgDlKey)
++    }
++
++    /// R6.1 — HealthKit sample uuid of the sample behind the stored last-received epoch/value, so a HealthKit deletion
++    /// can be matched against it exactly even after a process relaunch. Nil when never stored (e.g. first run after upgrade).
++    func hkLastReceivedGlucoseSampleUUID() -> UUID? {
++        appGroupDefaults?.string(forKey: Self.hkLastReceivedGlucoseSampleUUIDKey).flatMap { UUID(uuidString: $0) }
++    }
++
++    func setHKLastReceivedGlucoseSampleUUID(_ uuid: UUID?) {
++        if let uuid {
++            appGroupDefaults?.set(uuid.uuidString, forKey: Self.hkLastReceivedGlucoseSampleUUIDKey)
++        } else {
++            appGroupDefaults?.removeObject(forKey: Self.hkLastReceivedGlucoseSampleUUIDKey)
++        }
 +    }
 +
 +    // MARK: - R5d Sleep-Gap State

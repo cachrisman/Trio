@@ -34,6 +34,42 @@ role = "author"
 started_at = "2026-12-06T01:13:45+00:00"
 orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
 
+[[sessions]]
+host = "claude-code"
+ref = "e7f7b30e-8583-4b1b-b65e-ef410af819f0"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T02:31:22+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
+[[sessions]]
+host = "claude-code"
+ref = "d2820969-963f-4a0f-a916-7b1c4f626899"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T02:37:39+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
+[[sessions]]
+host = "claude-code"
+ref = "20261206-034500-direct-a74eaa3b0"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T02:40:57+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
+[[sessions]]
+host = "claude-code"
+ref = "db4a4ec0-e76e-4ba1-b163-1dd1a739ad58"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T02:43:15+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
 [[reviews]]
 run_id = "a5308f6d-cd59-4517-a5e6-3c127cd173d0"
 model_family = "codex"
@@ -65,6 +101,44 @@ verdict = "pass"
 reviewed_commit = "8447c32b8379ec2d8f71b950bcaa3f70c848b0ed"
 reviewed_paths = ["Trio Watch App Extension/State/WatchState.swift", "Trio Watch App Tests/Unit Tests.swift"]
 recorded_at = "2026-12-06T02:29:06+00:00"
+
+[[reviews]]
+run_id = "2e5d526a-87e2-41a3-85fe-d971b4cb32f3"
+model_family = "codex"
+verdict = "fail"
+reviewed_commit = "a74eaa3b0eebe3c36b2d3017b08194970a239540"
+recorded_at = "2026-12-06T02:44:37+00:00"
+
+[[reviews]]
+run_id = "0668ecf8-3132-4eda-8c73-245a6e42ab3b"
+model_family = "codex"
+verdict = "pass"
+reviewed_commit = "8e1f57d0e686bb18765d916349f12672b6e9ff31"
+recorded_at = "2026-12-06T02:44:52+00:00"
+
+[[reviews]]
+run_id = "f61650a5-21f1-497e-b73c-c19d50f93a35"
+model_family = "codex"
+verdict = "fail"
+reviewed_commit = "14be17dc0f678ad02ff8eee03b321e4bb584b975"
+reviewed_paths = [".gitmodules", "Trio Watch App Extension/Alarms/WatchNotificationHandler.swift", "Trio Watch App Extension/App/TrioWatchApp.swift", "Trio Watch App Extension/App/TrioWatchAppDelegate.swift", "Trio Watch App Extension/ComplicationState.swift", "Trio Watch App Extension/ComplicationViews.swift", "Trio Watch App Extension/Devices/WatchCGMHost.swift", "Trio Watch App Extension/Helper/WatchLogger.swift", "Trio Watch App Extension/State/WatchState.swift", "Trio Watch App Extension/Views/Main/TrioMainWatchView.swift", "Trio Watch App Tests/Unit Tests.swift", "Trio Watch Complication/TrioWatchComplication.swift", "Trio/Sources/Application/TrioApp.swift", "Trio/Sources/Helpers/DynamicGlucoseColor.swift", "Trio/Sources/Helpers/G7StructuredTelemetryLogLine.swift", "Trio/Sources/Helpers/GlucoseHueColor.swift", "Trio/Sources/Logger/Watch/WatchCrashlyticsForwarder.swift", "Trio/Sources/Logger/Watch/WatchLogEntry.swift", "Trio/Sources/Logger/Watch/WatchLogIngest.swift", "Trio/Sources/Models/GlucoseAlerts/GlucoseAlertConfiguration.swift", "Trio/Sources/Models/GlucoseBobbleComplicationSettings.swift", "Trio/Sources/Models/NightscoutAlgorithmSettings.swift", "Trio/Sources/Models/NightscoutStatus.swift", "Trio/Sources/Models/NotificationIdentifiers.swift", "Trio/Sources/Models/TrioSettings.swift", "Trio/Sources/Models/WatchMessageKeys.swift", "Trio/Sources/Models/WatchState.swift", "Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift", "Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift", "Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift", "Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift", "Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift", "Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift", "Trio/Sources/Services/Alerts/ForecastedGlucoseEvaluator.swift", "Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift", "Trio/Sources/Services/Alerts/TrioUserNotificationAlertScheduler.swift", "Trio/Sources/Services/ContactImage/ContactPicture.swift", "Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift", "Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift", "Trio/Sources/Services/SleepMode/SleepModeProvider.swift", "Trio/Sources/Services/UserNotifications/UserNotificationsManager.swift", "Trio/Sources/Services/WatchManager/AppleWatchManager.swift", "Trio/Sources/Services/WatchManager/ComplicationFastPathLoopRace.swift", "Trio/Sources/Services/WatchManager/ComplicationFastPathPolicy.swift", "Trio/Sources/Services/WatchManager/ComplicationTransferAgeGate.swift", "Trio/Sources/Services/WatchManager/WatchStatePushDedup.swift", "Trio/Sources/Shortcuts/SleepFocusFilterIntent.swift", "Trio/Sources/Views/Triangle.swift", "TrioTests/ComplicationFastPathLoopRaceTests.swift", "TrioTests/ComplicationFastPathPolicyTests.swift", "TrioTests/ComplicationTransferAgeGateTests.swift", "TrioTests/ForecastedGlucoseEvaluatorTests.swift", "TrioTests/GlucoseAlertCoordinatorTests.swift", "TrioTests/SleepModeProviderTests.swift", "TrioTests/WatchComplicationTests.swift", "TrioTests/WatchStatePushDedupTests.swift"]
+recorded_at = "2026-12-06T02:44:48+00:00"
+
+[[reviews]]
+run_id = "362b7f9b-60b3-40c4-a417-f43e444ea4b9"
+model_family = "codex"
+verdict = "fail"
+reviewed_commit = "8447c32b8379ec2d8f71b950bcaa3f70c848b0ed"
+reviewed_paths = [".gitmodules", "Trio Watch App Extension/Alarms/WatchNotificationHandler.swift", "Trio Watch App Extension/App/TrioWatchApp.swift", "Trio Watch App Extension/App/TrioWatchAppDelegate.swift", "Trio Watch App Extension/ComplicationState.swift", "Trio Watch App Extension/ComplicationViews.swift", "Trio Watch App Extension/Devices/WatchCGMHost.swift", "Trio Watch App Extension/Helper/WatchLogger.swift", "Trio Watch App Extension/State/WatchState.swift", "Trio Watch App Extension/Views/Main/TrioMainWatchView.swift", "Trio Watch App Tests/Unit Tests.swift", "Trio Watch Complication/TrioWatchComplication.swift", "Trio/Sources/Application/TrioApp.swift", "Trio/Sources/Helpers/DynamicGlucoseColor.swift", "Trio/Sources/Helpers/G7StructuredTelemetryLogLine.swift", "Trio/Sources/Helpers/GlucoseHueColor.swift", "Trio/Sources/Logger/Watch/WatchCrashlyticsForwarder.swift", "Trio/Sources/Logger/Watch/WatchLogEntry.swift", "Trio/Sources/Logger/Watch/WatchLogIngest.swift", "Trio/Sources/Models/GlucoseAlerts/GlucoseAlertConfiguration.swift", "Trio/Sources/Models/GlucoseBobbleComplicationSettings.swift", "Trio/Sources/Models/NightscoutAlgorithmSettings.swift", "Trio/Sources/Models/NightscoutStatus.swift", "Trio/Sources/Models/NotificationIdentifiers.swift", "Trio/Sources/Models/TrioSettings.swift", "Trio/Sources/Models/WatchMessageKeys.swift", "Trio/Sources/Models/WatchState.swift", "Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift", "Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift", "Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift", "Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift", "Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift", "Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift", "Trio/Sources/Services/Alerts/ForecastedGlucoseEvaluator.swift", "Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift", "Trio/Sources/Services/Alerts/TrioUserNotificationAlertScheduler.swift", "Trio/Sources/Services/ContactImage/ContactPicture.swift", "Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift", "Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift", "Trio/Sources/Services/SleepMode/SleepModeProvider.swift", "Trio/Sources/Services/UserNotifications/UserNotificationsManager.swift", "Trio/Sources/Services/WatchManager/AppleWatchManager.swift", "Trio/Sources/Services/WatchManager/ComplicationFastPathLoopRace.swift", "Trio/Sources/Services/WatchManager/ComplicationFastPathPolicy.swift", "Trio/Sources/Services/WatchManager/ComplicationTransferAgeGate.swift", "Trio/Sources/Services/WatchManager/WatchStatePushDedup.swift", "Trio/Sources/Shortcuts/SleepFocusFilterIntent.swift", "Trio/Sources/Views/Triangle.swift", "TrioTests/ComplicationFastPathLoopRaceTests.swift", "TrioTests/ComplicationFastPathPolicyTests.swift", "TrioTests/ComplicationTransferAgeGateTests.swift", "TrioTests/ForecastedGlucoseEvaluatorTests.swift", "TrioTests/GlucoseAlertCoordinatorTests.swift", "TrioTests/SleepModeProviderTests.swift", "TrioTests/WatchComplicationTests.swift", "TrioTests/WatchStatePushDedupTests.swift"]
+recorded_at = "2026-12-06T02:44:49+00:00"
+
+[[reviews]]
+run_id = "b7e795ae-d961-4ad5-bf77-34eeecaac5e1"
+model_family = "codex"
+verdict = "fail"
+reviewed_commit = "b4a9174acc4e6dfea1e3a8565cabf34d687ab87e"
+reviewed_paths = [".gitmodules", "Trio Watch App Extension/Alarms/WatchNotificationHandler.swift", "Trio Watch App Extension/App/TrioWatchApp.swift", "Trio Watch App Extension/App/TrioWatchAppDelegate.swift", "Trio Watch App Extension/ComplicationState.swift", "Trio Watch App Extension/ComplicationViews.swift", "Trio Watch App Extension/Devices/WatchCGMHost.swift", "Trio Watch App Extension/Helper/WatchLogger.swift", "Trio Watch App Extension/State/WatchState.swift", "Trio Watch App Extension/Views/Main/TrioMainWatchView.swift", "Trio Watch App Tests/Unit Tests.swift", "Trio Watch Complication/TrioWatchComplication.swift", "Trio/Sources/Application/TrioApp.swift", "Trio/Sources/Helpers/DynamicGlucoseColor.swift", "Trio/Sources/Helpers/G7StructuredTelemetryLogLine.swift", "Trio/Sources/Helpers/GlucoseHueColor.swift", "Trio/Sources/Logger/Watch/WatchCrashlyticsForwarder.swift", "Trio/Sources/Logger/Watch/WatchLogEntry.swift", "Trio/Sources/Logger/Watch/WatchLogIngest.swift", "Trio/Sources/Models/GlucoseAlerts/GlucoseAlertConfiguration.swift", "Trio/Sources/Models/GlucoseBobbleComplicationSettings.swift", "Trio/Sources/Models/NightscoutAlgorithmSettings.swift", "Trio/Sources/Models/NightscoutStatus.swift", "Trio/Sources/Models/NotificationIdentifiers.swift", "Trio/Sources/Models/TrioSettings.swift", "Trio/Sources/Models/WatchMessageKeys.swift", "Trio/Sources/Models/WatchState.swift", "Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift", "Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift", "Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift", "Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift", "Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift", "Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift", "Trio/Sources/Services/Alerts/ForecastedGlucoseEvaluator.swift", "Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift", "Trio/Sources/Services/Alerts/TrioUserNotificationAlertScheduler.swift", "Trio/Sources/Services/ContactImage/ContactPicture.swift", "Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift", "Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift", "Trio/Sources/Services/SleepMode/SleepModeProvider.swift", "Trio/Sources/Services/UserNotifications/UserNotificationsManager.swift", "Trio/Sources/Services/WatchManager/AppleWatchManager.swift", "Trio/Sources/Services/WatchManager/ComplicationFastPathLoopRace.swift", "Trio/Sources/Services/WatchManager/ComplicationFastPathPolicy.swift", "Trio/Sources/Services/WatchManager/ComplicationTransferAgeGate.swift", "Trio/Sources/Services/WatchManager/WatchStatePushDedup.swift", "Trio/Sources/Shortcuts/SleepFocusFilterIntent.swift", "Trio/Sources/Views/Triangle.swift", "TrioTests/ComplicationFastPathLoopRaceTests.swift", "TrioTests/ComplicationFastPathPolicyTests.swift", "TrioTests/ComplicationTransferAgeGateTests.swift", "TrioTests/ForecastedGlucoseEvaluatorTests.swift", "TrioTests/GlucoseAlertCoordinatorTests.swift", "TrioTests/SleepModeProviderTests.swift", "TrioTests/WatchComplicationTests.swift", "TrioTests/WatchStatePushDedupTests.swift"]
+recorded_at = "2026-12-06T02:44:51+00:00"
 +++
 
 ## Intent

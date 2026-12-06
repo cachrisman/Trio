@@ -19,11 +19,11 @@ phase = "pre-review"
 state = "met"
 added_at = 2026-12-05
 evidence_kind = "commit"
-evidence = "be24967f0 — regenerated 05/09/10/13/16/20 + 04 deleted; each patch applied to hstack/<prev> equals hstack/NN; deletions inventoried (51 hunks, 0 unexplained, TRIO-136 body); codex round 2 PASS"
+evidence = "9bf513cff — regenerated 05/09/10/13/16/20 + 04 deleted (be24967f0); each patch applied to hstack/<prev> equals hstack/NN; deletions inventoried (51 hunks, 0 unexplained); codex task review round 2 PASS; final-review fix folded into 09"
 met_at = 2026-12-06
-met_ts = "2026-12-06T03:19:37+01:00"
+met_ts = "2026-12-06T03:32:31+01:00"
 met_by = "claude-code"
-met_commit = "be24967f02d2c4df4f7638d3d330e876cf2420c4"
+met_commit = "9bf513cff278549f5f77ad412effcd0a31083ade"
 
 [[acceptance]]
 id = "AC-2"
@@ -33,11 +33,11 @@ phase = "pre-review"
 state = "met"
 added_at = 2026-12-05
 evidence_kind = "commit"
-evidence = "be24967f0 — patch-test.sh: all 16 patches applied, patch-audit PASSED (38 warnings), DeviceDataManager sentinel present"
+evidence = "9bf513cff — patch-test.sh: all 16 patches applied, patch-audit PASSED (38 warnings), DeviceDataManager sentinel present"
 met_at = 2026-12-06
-met_ts = "2026-12-06T03:19:37+01:00"
+met_ts = "2026-12-06T03:32:32+01:00"
 met_by = "claude-code"
-met_commit = "be24967f02d2c4df4f7638d3d330e876cf2420c4"
+met_commit = "9bf513cff278549f5f77ad412effcd0a31083ade"
 
 [[sessions]]
 host = "claude-code"
@@ -64,6 +64,15 @@ model_family = "claude"
 started = 2026-12-06
 role = "author"
 started_at = "2026-12-06T02:06:31+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
+[[sessions]]
+host = "claude-code"
+ref = "580f7de3-0651-40b8-8bfd-701496879128"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T02:31:23+00:00"
 orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
 
 [[reviews]]
