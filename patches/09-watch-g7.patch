@@ -1,12 +1,12 @@
-From 87ee38a8b519df83dc548a98875f6d44b1d0d3e1 Mon Sep 17 00:00:00 2001
+From 0ca07bc11e8d90809d49c1d2a0cb1ecfcd49ea49 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 11:46:44 +0100
+Date: Sun, 6 Dec 2026 13:04:42 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-06T10:46:19Z
+Trio-Patch-Generated: 2026-12-06T12:04:22Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -80,9 +80,9 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationFastPathPolicyTests.swift     |   53 +
  .../ComplicationTransferAgeGateTests.swift    |   52 +
  TrioTests/SleepModeProviderTests.swift        |  187 ++
- TrioTests/WatchComplicationTests.swift        |  235 ++
+ TrioTests/WatchComplicationTests.swift        |  238 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10610 insertions(+), 117 deletions(-)
+ 57 files changed, 10613 insertions(+), 117 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -381,7 +381,7 @@ index c78e77eae..e85f7ad3b 100644
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
-index 68545fca2..1ed0a6d79 100644
+index 68545fca2..7429519a0 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
 +++ b/Trio Watch App Extension/ComplicationViews.swift	
 @@ -6,6 +6,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
@@ -488,9 +488,9 @@ index 68545fca2..1ed0a6d79 100644
 +        return GlucoseBobbleContactView.trendRotationDegrees(forTrend: displayedState.trend)
 +    }
 +
-+    /// Glucose digits: grey when stale; white in monochrome (or when the rendering is not full colour); otherwise the reading's colour made lighter with the same hue.
++    /// Glucose digits: grey when stale or a placeholder; white in monochrome (or when the rendering is not full colour); otherwise the reading's colour made lighter with the same hue.
 +    var bobbleValueColor: Color {
-+        if isStale { return Self.staleText }
++        if isStale || isPlaceholder { return Self.staleText }
 +        if !fullColor || displayedState.isMonochrome { return .white }
 +        return Self.lighterSameHueColor(hex: displayedState.glucoseColorHex) ?? .white
 +    }
@@ -522,7 +522,7 @@ index 68545fca2..1ed0a6d79 100644
 +        return loopColor
 +    }
 +
-+    /// HSB(h, 0.45, 1.0) of the colour the hex names; nil for an invalid hex. Pure RGB to HSB arithmetic, no UIKit (this file is shared with the phone).
++    /// HSB(h, 0.45, 1.0) of the colour the hex names, or white for a grey or white; nil for an invalid hex. Pure RGB to HSB arithmetic, no UIKit (this file is shared with the phone).
 +    static func lighterSameHueColor(hex: String) -> Color? {
 +        var digits = hex.trimmingCharacters(in: .whitespacesAndNewlines)
 +        if digits.hasPrefix("#") { digits.removeFirst() }
@@ -545,7 +545,7 @@ index 68545fca2..1ed0a6d79 100644
 +            hue /= 6
 +            if hue < 0 { hue += 1 }
 +        }
-+        return Color(hue: hue, saturation: 0.45, brightness: 1)
++        return Color(hue: hue, saturation: delta > 0 ? 0.45 : 0, brightness: 1)
 +    }
 +
      var loopFreshness: ComplicationState.LoopFreshness {
@@ -11526,7 +11526,7 @@ index 000000000..ebf00a399
 +    }
 +}
 diff --git a/TrioTests/WatchComplicationTests.swift b/TrioTests/WatchComplicationTests.swift
-index fb3f5f8b7..e2a76160e 100644
+index fb3f5f8b7..4bc41d649 100644
 --- a/TrioTests/WatchComplicationTests.swift
 +++ b/TrioTests/WatchComplicationTests.swift
 @@ -26,6 +26,10 @@ import WatchConnectivity
@@ -11540,7 +11540,7 @@ index fb3f5f8b7..e2a76160e 100644
      @Test("Stored complication settings decode") func settingsDecode() throws {
          let json = #"""
          {"watchComplicationCornerValue": "cob", "watchComplicationSecondaryValue": "loopAge",
-@@ -183,6 +187,205 @@ import WatchConnectivity
+@@ -183,6 +187,208 @@ import WatchConnectivity
          #expect(makeModel(.iob, state, at: staleDate).cornerMainText == "--")
      }
  
@@ -11670,6 +11670,7 @@ index fb3f5f8b7..e2a76160e 100644
 +            rendering: ComplicationRendering(referenceDate: now, isPlaceholder: true)
 +        )
 +        #expect(placeholder.bobbleTintColor == nil)
++        #expect(placeholder.bobbleValueColor == ComplicationModel.staleText)
 +    }
 +
 +    @Test("The Bobble settings round-trip and an empty object decodes to the defaults") func bobbleSettingsRoundTrip() throws {
@@ -11734,6 +11735,8 @@ index fb3f5f8b7..e2a76160e 100644
 +        #expect(ComplicationModel.lighterSameHueColor(hex: "#xyz") == nil)
 +        #expect(ComplicationModel.lighterSameHueColor(hex: "#ff00") == nil)
 +        #expect(ComplicationModel.lighterSameHueColor(hex: "") == nil)
++        #expect(ComplicationModel.lighterSameHueColor(hex: "#ffffff") == Color(hue: 0, saturation: 0, brightness: 1))
++        #expect(ComplicationModel.lighterSameHueColor(hex: "#808080") == Color(hue: 0, saturation: 0, brightness: 1))
 +    }
 +
 +    @Test("The Bobble is a circular-only kind, listed last") func bobbleKindIsCircularOnly() {
@@ -11746,7 +11749,7 @@ index fb3f5f8b7..e2a76160e 100644
      @Test("Slot text follows the chosen value") func slotText() {
          var state = ComplicationState.sample(units: "mmol/L", date: now)
          state.trend = "FortyFiveUp"
-@@ -379,6 +582,38 @@ import WatchConnectivity
+@@ -379,6 +585,38 @@ import WatchConnectivity
          #expect(arrows(unknown.cornerMainText + unknown.cornerText) == 0)
      }
  

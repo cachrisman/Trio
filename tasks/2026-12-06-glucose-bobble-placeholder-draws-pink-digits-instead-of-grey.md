@@ -33,8 +33,14 @@ id = "AC-2"
 text = "Patch 09 regenerated with only these lines added vs the committed patch; patch-test.sh applies all patches and patch-audit PASSES"
 owner = "agent"
 phase = "pre-review"
-state = "open"
+state = "met"
 added_at = 2026-12-06
+evidence_kind = "run"
+evidence = "patch 09 regenerated with mid-stack-update --cherry-pick 8cc770814 --feature-branch hstack/09; the patch diff vs HEAD is only 8cc770814's 4 changed and 3 added lines plus header churn; patch-test.sh applied all 16 patches, patch-audit PASSED (39 warnings)"
+met_at = 2026-12-06
+met_ts = "2026-12-06T13:05:21+01:00"
+met_by = "claude-code"
+met_commit = "f280e2153646b98d55c87e8b3cbf93a617eb097c"
 
 [[acceptance]]
 id = "AC-3"
