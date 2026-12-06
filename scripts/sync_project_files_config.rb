@@ -87,13 +87,14 @@ module SyncProjectFilesConfig
       "INFOPLIST_KEY_AppGroupID" => "$(TRIO_APP_GROUP_ID)",
       # Force Xcode to merge keys from a real Info.plist file as well. This is required because
       # the watch app’s generated Info.plist output has not been including custom keys like AppGroupID.
-      "INFOPLIST_FILE" => "Trio Watch App/Info.plist",
+      # Upstream #1809 moved the watch app's Info.plist and entitlements into "Trio Watch App Extension/" (TRIO-136).
+      "INFOPLIST_FILE" => "Trio Watch App Extension/Info.plist",
       # Ensure the watch app has App Group entitlement so containerURL(...) is non-nil.
       #
       # Important: also set the sdk-qualified key to override any project-level
       # CODE_SIGN_ENTITLEMENTS[sdk=watchos*] defaults (which would otherwise win).
-      "CODE_SIGN_ENTITLEMENTS" => "Trio Watch App/TrioWatchApp.entitlements",
-      "CODE_SIGN_ENTITLEMENTS[sdk=watchos*]" => "Trio Watch App/TrioWatchApp.entitlements"
+      "CODE_SIGN_ENTITLEMENTS" => "Trio Watch App Extension/TrioWatchApp.entitlements",
+      "CODE_SIGN_ENTITLEMENTS[sdk=watchos*]" => "Trio Watch App Extension/TrioWatchApp.entitlements"
     },
     "Trio Watch Complication Extension" => {
       # Ensure the watch targets always have a resolved App Group build setting available for
