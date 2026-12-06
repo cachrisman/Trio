@@ -310,34 +310,13 @@ struct ContactPicture: View {
         )
     }
 
-    // Matches CurrentGlucoseView's onChange(of: glucose.last?.directionEnum) mapping.
-    private static func rotationDegrees(for direction: BloodGlucose.Direction?) -> Double {
-        switch direction {
-        case .doubleUp,
-             .singleUp,
-             .tripleUp:
-            return -90
-        case .fortyFiveUp:
-            return -45
-        case .flat:
-            return 0
-        case .fortyFiveDown:
-            return 45
-        case .doubleDown,
-             .singleDown,
-             .tripleDown:
-            return 90
-        default:
-            return 0
-        }
-    }
-
     private static func makeGlucoseBobbleImage(
         contact: ContactImageEntry,
         state: ContactImageState,
         pixelSize: CGFloat
     ) -> UIImage {
         let hasReading = state.glucose != nil
+        let rotation = hasReading ? GlucoseBobbleContactView.trendRotationDegrees(forTrend: state.direction?.rawValue) : nil
         let view = GlucoseBobbleContactView(
             glucoseText: state.glucose ?? "– –",
             minutesAgoText: hasReading && contact.bobbleShowMinutesAgo
@@ -346,7 +325,8 @@ struct ContactPicture: View {
             glucoseColor: hasReading
                 ? (contact.colorMode == .color ? dynamicGlucoseColor(for: state) : .white)
                 : .loopGray,
-            rotationDegrees: rotationDegrees(for: state.direction)
+            rotationDegrees: rotation ?? 0,
+            showsTrendArrow: rotation != nil
         )
 
         let renderer = ImageRenderer(content: view)
