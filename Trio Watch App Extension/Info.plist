@@ -8,5 +8,9 @@
 	</array>
 	<key>AppGroupID</key>
 	<string>$(APP_GROUP_ID)</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Trio reads your blood glucose data to keep the watch complication current when wireless sync is unavailable.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Trio may save blood glucose readings to Apple Health to keep your health data synchronized.</string>
 </dict>
 </plist>

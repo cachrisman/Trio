@@ -50,12 +50,12 @@ struct TrioGlucoseProvider: TimelineProvider {
             return
         }
 
-        let gridDates = stride(from: 0, through: Self.timelineSpan, by: Self.timelineStep).map { now.addingTimeInterval($0) }
+        let gridDates = ComplicationModel.timelineGridDates(from: now, span: Self.timelineSpan, step: Self.timelineStep)
         let state = current.content.state
         let dates = gridDates
             + state.staleTransitionDates(after: now, within: Self.timelineSpan)
             + state.loopFreshnessTransitionDates(after: now, within: Self.timelineSpan)
-        let entries = dates.sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
+        let entries = Set(dates).sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
@@ -86,7 +86,10 @@ struct TrioComplicationEntryView: View {
             rendering: ComplicationRendering(
                 referenceDate: entry.date,
                 isPlaceholder: entry.content.isPlaceholder,
-                fullColor: renderingMode == .fullColor
+                fullColor: renderingMode == .fullColor,
+                bobble: kind == .glucoseBobble
+                    ? (GlucoseBobbleComplicationSettings.load() ?? GlucoseBobbleComplicationSettings())
+                    : GlucoseBobbleComplicationSettings()
             )
         )
         switch family {
@@ -118,7 +121,7 @@ struct TrioComplicationEntryView: View {
         #endif
         default:
             ZStack {
-                if kind != .gauge {
+                if kind != .gauge, !(kind == .glucoseBobble && !model.bobbleShowsSystemBackground) {
                     AccessoryWidgetBackground()
                 }
                 ComplicationCircularContent(model: model)
@@ -281,6 +284,7 @@ struct TrioWatchComplication: Widget {
         TrioIobComplication()
         TrioChartComplication()
         TrioLoopComplication()
+        TrioGlucoseBobbleComplication()
         TrioWatchComplication()
     }
 }

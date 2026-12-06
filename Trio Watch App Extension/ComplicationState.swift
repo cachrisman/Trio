@@ -17,6 +17,15 @@ struct ComplicationSlotSettings {
     var secondaryValue = WatchComplicationDefaults.secondaryValue
     var staleMinutes = WatchComplicationDefaults.staleMinutes
     var colorMode = WatchComplicationDefaults.colorMode
+
+    /// What the Glucose Bobble shows from these settings, as one string: the store's content gate and the
+    /// Bobble's provider both use it, so a change here is a change of the face.
+    var bobbleSettingsKey: String { "\(colorMode.rawValue),\(secondaryValue == .delta),\(staleMinutes)" }
+
+    /// `bobbleSettingsKey` plus the Bobble-only options: everything the Bobble's face depends on besides the reading.
+    func bobbleContentKey(_ bobble: GlucoseBobbleComplicationSettings) -> String {
+        "\(bobbleSettingsKey),\(bobble.showMinutesAgo),\(bobble.backgroundStyle.rawValue),\(bobble.ringStyle.rawValue)"
+    }
 }
 
 struct ComplicationState: Codable, Equatable {
@@ -254,6 +263,65 @@ struct ComplicationState: Codable, Equatable {
         Color(complicationHex: glucoseColorHex) ?? .white
     }
 }
+
+extension ComplicationState {
+    var slotSettings: ComplicationSlotSettings {
+        ComplicationSlotSettings(
+            cornerValue: cornerValue,
+            secondaryValue: secondaryValue,
+            staleMinutes: staleMinutes,
+            colorMode: colorMode ?? WatchComplicationDefaults.colorMode
+        )
+    }
+
+    /// The loop date belongs to the Bobble's content key only when its ring shows the loop.
+    func bobbleKeyLoopDate(_ bobble: GlucoseBobbleComplicationSettings) -> Date? {
+        bobble.ringStyle == .loopStatus ? loopDate : nil
+    }
+
+    /// The Glucose Bobble's state from the data store's snapshot: the fallback for a cold start (the watch app has not
+    /// saved a `ComplicationState` yet, for example right after an upgrade from the fork build, which only wrote the
+    /// store's snapshot) and the Bobble's own reading source. nil for no snapshot or a placeholder one ("--", "!!", empty).
+    static func bobbleState(
+        from snapshot: TrioComplicationSnapshot?,
+        settings: ComplicationSlotSettings,
+        units: String?
+    ) -> ComplicationState? {
+        guard let snapshot else { return nil }
+        let glucose = snapshot.glucose.trimmingCharacters(in: .whitespacesAndNewlines)
+        if glucose.isEmpty || glucose == "--" || glucose == "!!" { return nil }
+        let glucoseValue = Double(snapshot.glucose.replacingOccurrences(of: ",", with: "."))
+        let resolvedUnits: String
+        if let units, !units.isEmpty {
+            resolvedUnits = units
+        } else if let glucoseValue, glucoseValue < 40 {
+            resolvedUnits = "mmol/L"
+        } else {
+            resolvedUnits = defaultUnits
+        }
+        return ComplicationState(
+            date: snapshot.readingDate,
+            glucose: snapshot.glucose,
+            glucoseColorHex: snapshot.chartGlucoseColor ?? snapshot.glucoseColor ?? "#ffffff",
+            trend: snapshot.trend,
+            delta: presentOrMissing(snapshot.delta),
+            iob: missingValue,
+            cob: missingValue,
+            lastLoopTime: missingValue,
+            cornerValue: settings.cornerValue,
+            secondaryValue: settings.secondaryValue,
+            staleMinutes: settings.staleMinutes,
+            colorMode: settings.colorMode,
+            units: resolvedUnits,
+            glucoseValue: glucoseValue,
+            history: [],
+            loopDate: nil,
+            limits: nil,
+            ringStops: nil
+        )
+    }
+}
+
 
 final class ComplicationReloader {
     typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
