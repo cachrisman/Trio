@@ -1,25 +1,45 @@
-From 3624468eac6312f9babf54395e4f4ee868cfcdc0 Mon Sep 17 00:00:00 2001
+From 42305423420cd9b940cdb60d7b70fef8361a49d4 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Mon, 19 Oct 2026 21:34:45 +0200
+Date: Sun, 6 Dec 2026 03:14:27 +0100
 Subject: [PATCH] feat: treatments-bolus-mode
 
-Trio-Patch-Source-Branch: feature/treatments-bolus-mode
-Trio-Patch-Base: 31f8b6ff96843994b960a004a1d90bf88e3b535f
-Trio-Patch-Feature-Tip: 9009626686c30a7f227e50c97fea35a76c3ca47e
-Trio-Patch-Generated: 2026-10-19T19:34:44Z
+Trio-Patch-Source-Branch: hstack/16
+Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
+Trio-Patch-Feature-Tip: b8aa82d4a13482a5d2273f7146bf7dd658d1ea16
+Trio-Patch-Generated: 2026-12-06T02:14:17Z
 Trio-Patch-Source-Commits:
- 90309970014babedf55394626144e4fb882dd338 feat(treatments): segmented Reduced/Normal/Super bolus control with External checkbox on one row (TRIO-082)
- 9009626686c30a7f227e50c97fea35a76c3ca47e feat(treatments): note row hidden behind a note button after the time control (TRIO-085)
+ 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
+ baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
+ b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
+ f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
+ eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
+ a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
+ 9f01460b2c18fe8f9495600494e9f434a25cb476 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 57fa40136f36b90205844536cab8054c2d8d1e2a feat: watch-session-crash-guard
+ 9ab9ccea375ce34e6aa5385df5b781d33340436b feat: phone-ble-observer-telemetry
+ 3abb5779d1b98359958e8e6a4ecff69817b92d12 feat: temp-target-default-tab
+ 51eeb102fab2c103cafde99624265dd2df8c4e9e feat: ns-backfill-on-pull
+ b8aa82d4a13482a5d2273f7146bf7dd658d1ea16 feat: treatments-bolus-mode
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- fff1cda19bb5a76a42de0d5ff5397afb76fef34b
- 93b43ec65e337b4f49c4414845d0e2d0fad4d915
+ efaa70377dc47f20c493d15a726090aa5985f291
+ 1dc21aeb4ede43fe20902773c9b09960922f1dac
+ b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
+ 815ce2ef64cfa0001275cb75a9eff3a259cb1509
+ e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
+ 3d7f063d46e1b62c2367f480d2ecfd113dc382f8
+ 0e451418c463ad17682bda785df648e0892d9781
+ 5d2e2b24674b6e763a152615dc7d20dea086dc5c
+ 492b650f7cb97b4fe97aa75b97efe926e26cac36
+ d0b1b78e21bbbf6a4947dceacdf34c8dfdf7239d
+ bfa375b13f668fa87e5503356139c58af90f13a2
 ---
  .../Treatments/View/TreatmentsRootView.swift  | 103 ++++++++++--------
  1 file changed, 60 insertions(+), 43 deletions(-)
 
 diff --git a/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift b/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift
-index 1c9730174..99ee9991a 100644
+index ea278214c..cb05c32c5 100644
 --- a/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift
 +++ b/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift
 @@ -23,6 +23,7 @@ extension Treatments {
@@ -30,7 +50,7 @@ index 1c9730174..99ee9991a 100644
          @State private var debounce: DispatchWorkItem?
          @State private var showFatProteinOrderBanner = false
  
-@@ -236,41 +237,51 @@ extension Treatments {
+@@ -311,41 +312,51 @@ extension Treatments {
              }
          }
  
@@ -102,20 +122,20 @@ index 1c9730174..99ee9991a 100644
                      }
 +                    .pickerStyle(.segmented)
 +                    .labelsHidden()
-+                }
+                 }
 +                Spacer(minLength: 0)
 +                Toggle(isOn: $state.externalInsulin) {
 +                    Text("External")
-                 }
++                }
 +                .toggleStyle(CheckboxToggleStyle())
 +                .font(.footnote)
              }
  
              HStack {
-@@ -335,12 +346,6 @@ extension Treatments {
-                     }
+@@ -411,12 +422,6 @@ extension Treatments {
+             if state.mealTimeReminderEnabled {
+                 mealTimeReminderRow()
              }
-             .id(FocusedField.bolus)
 -
 -            HStack {
 -                Text("External Insulin")
@@ -125,7 +145,7 @@ index 1c9730174..99ee9991a 100644
          }
  
          var body: some View {
-@@ -419,16 +424,28 @@ extension Treatments {
+@@ -495,16 +500,28 @@ extension Treatments {
                                          label: { Image(systemName: "plus.circle") }.tint(.blue).buttonStyle(.borderless)
                                              .accessibilityLabel(Text("15 minutes later"))
                                      }

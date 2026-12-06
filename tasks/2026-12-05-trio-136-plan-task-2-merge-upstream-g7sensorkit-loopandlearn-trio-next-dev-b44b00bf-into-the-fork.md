@@ -16,8 +16,14 @@ id = "AC-1"
 text = "Plan Task 2 steps done and statically reviewed (diff vs base, deletions listed)"
 owner = "agent"
 phase = "pre-review"
-state = "open"
+state = "met"
 added_at = 2026-12-05
+evidence_kind = "note"
+evidence = ".superpowers/sdd/2026-12-05-watch-g7-hybrid-reconciliation/task-2-rereview-1.md"
+met_at = 2026-12-06
+met_ts = "2026-12-06T00:13:26+01:00"
+met_by = "claude-code"
+met_commit = "97b2ec5b0282057468127dcda053312a2e487214"
 
 [[sessions]]
 host = "claude-code"

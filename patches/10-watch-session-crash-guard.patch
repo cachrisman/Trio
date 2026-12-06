@@ -1,57 +1,38 @@
-From 18c4f7028250525a219c63c430e31e54db9aa80a Mon Sep 17 00:00:00 2001
+From a702235d28730fedc32d2edbf425ee2449da8148 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Fri, 6 Nov 2026 17:40:33 +0100
+Date: Sun, 6 Dec 2026 03:13:53 +0100
 Subject: [PATCH] feat: watch-session-crash-guard
 
-Trio-Patch-Source-Branch: feature/watch-session-crash-guard
-Trio-Patch-Base: dc533adfeee98cf51f53a455a9fae7bbdaece77b
-Trio-Patch-Feature-Tip: 740421b4321ba54b86c0780667dde7a8b5fdb157
-Trio-Patch-Generated: 2026-11-06T16:40:21Z
+Trio-Patch-Source-Branch: hstack/10
+Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
+Trio-Patch-Feature-Tip: 57fa40136f36b90205844536cab8054c2d8d1e2a
+Trio-Patch-Generated: 2026-12-06T02:13:42Z
 Trio-Patch-Source-Commits:
- 31568c5eebfcee5621f890e3b0c650a7d79d92ed feat: ns-richer-settings
- f0111815ecc217dd6cdac32e133d47994f798852 feat: g7-reading-time-with-seconds
- 5024d9ca775850473e3569c53f5001f5d1781d95 feat: watch-error-reporting
- 872d2dbf18bf6f5eca9c5352240ba6e731443a60 feat: cloud-logging
- 1768ae65949cf846e800979c7f15bf532ff0cb3c feat: patch-metadata
- eff19919b81ccb97d2ba1ee08e956e6c94c73a68 feat: watch-g7
- 69b4995d4d6a5615b99ed8fa412d51697188ee59 feat: watch-session-crash-guard
- 36890c173709ebb286dd846dedbb656f75ad20ef fix: load upstream alerting services in resolveOrLog loadServices
- e21a0bbffacdc164fa91830e92035862e6fc5b3d watch: set isUploadedToHealth/Tidepool on watch-entered carbs (TRIO-037)
- 09e9e93a00a1f81ea45006915c418cf0e5fad874 watch: restore round-each-operand mmol/L delta on the phone (TRIO-038)
- d22934fa170e2f94bcb31ab21a67f43cb6f83009 watch: drop the superseded g7Sequence stamping from patch 10
- dfe00a693d602c0bb0c76f87714c76ba9a60074b watch: ACK only after the payload has actually been handled (TRIO-043)
- d0efd426a4b9e92d116e50345130812b8d80fd1c watch: correct two TRIO-043 comments that overstated their guarantees
- c59ee1d855965486970f12bf34a3c505ad771cb4 Merge dev (0.8.4.106) into feature/watch-session-crash-guard
- ff05a57e9aecbc4f34532515f62525e543185c3c Merge dev (1.0.0.3) into feature/watch-session-crash-guard
- 2c64315b7d1609aa152e7c64abaa94d9637e0d2e watch: dedupe the no-replyHandler envelope path again (TRIO-047)
- dab5ecb8c6ba1bb9b9478fa0cfe1eccdf800e2f7 watch: record a no-reply envelope as processed only once it was handled (TRIO-047)
- c16e26f582a20537570cef1663e080b2a8833cd1 Merge dev (1.0.2.59) into feature/watch-session-crash-guard; tree = dev + patches 01-09
- 740421b4321ba54b86c0780667dde7a8b5fdb157 Port watch-session crash guard onto upstream 1.0.2.59
+ 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
+ baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
+ b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
+ f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
+ eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
+ a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
+ 9f01460b2c18fe8f9495600494e9f434a25cb476 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 57fa40136f36b90205844536cab8054c2d8d1e2a feat: watch-session-crash-guard
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- f19d9363a9ac847de8e6c12a5acd685d05be56fa
- 20881cbfa882e622b997fffe65a9d4fe9e3febae
- 4e4a769baa892c72240031f8f2b120e946ea9b46
- c507f59d2f8af2ae8fa607838047e63eaa878894
+ efaa70377dc47f20c493d15a726090aa5985f291
+ 1dc21aeb4ede43fe20902773c9b09960922f1dac
+ b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
+ 815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 1e3bdb6758fc1c2dc2ae0dc6db18efe58a1f9e5a
- 54254e3a989b82d45db42a187c43a2e91bc1087c
- f0bd8c44f86c76c9eea2f33fea6c7d77702eba52
- effa4e5be63dad9f77a8743b6aba4e27dce7a277
- 756f516bdb8976d748be6fa8c1760152b9e9bf9b
- 7edc93ae36f06843a94979fa9784ee585873665a
- 6ac3161235528aac14b650a1cc40eae8c437fe2f
- 40b36224e87fd6e18c9a38873bd375cfcdc8133e
- 53cfddcecb13099e5aab5b08099cb938b36e07c3
- 863d493d64ac3789f37c8cffa5e197abd674ded9
- e8b66af3f0a430d7821b659abea2f23c62b25e00
+ 3d7f063d46e1b62c2367f480d2ecfd113dc382f8
+ 0e451418c463ad17682bda785df648e0892d9781
 ---
- Trio/Sources/Application/TrioApp.swift        | 41 +++++++++----
- .../WatchManager/AppleWatchManager.swift      | 60 +++++++++++--------
- 2 files changed, 62 insertions(+), 39 deletions(-)
+ Trio/Sources/Application/TrioApp.swift        | 39 +++++++++++++------
+ .../WatchManager/AppleWatchManager.swift      | 20 +++-------
+ 2 files changed, 33 insertions(+), 26 deletions(-)
 
 diff --git a/Trio/Sources/Application/TrioApp.swift b/Trio/Sources/Application/TrioApp.swift
-index dcb8762f6..f1b13508d 100644
+index e85997032..4665056a9 100644
 --- a/Trio/Sources/Application/TrioApp.swift
 +++ b/Trio/Sources/Application/TrioApp.swift
 @@ -65,24 +65,39 @@ extension Notification.Name {
@@ -105,68 +86,29 @@ index dcb8762f6..f1b13508d 100644
 +            resolveOrLog(LiveActivityManager.self)
          }
          _ = resolver.resolve(IOBService.self)!
-         _ = resolver.resolve(GlucoseAlertCoordinator.self)!
-@@ -114,7 +129,7 @@ extension Notification.Name {
-     ///   3. scheduleRecurring: best-effort fallback for the rare case
-     ///      where the app stays foregrounded for a full 24h.
-     private func startTelemetry() {
--        let telemetry = resolver.resolve(TelemetryClient.self)!
-+        guard let telemetry = resolveOrLog(TelemetryClient.self) else { return }
-         // hands the foreground-transition hook its reference; nil until now
-         appDelegate.telemetry = telemetry
-         telemetry.initializeInstallID()
+         _ = resolver.resolve(MealTimeReminderService.self)!
 diff --git a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-index 5fd5079d3..4f2b194f5 100644
+index 123c92743..7a470ba4a 100644
 --- a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
 +++ b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-@@ -47,6 +47,10 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-     private var pendingSendWorkItem: DispatchWorkItem?
-     private var coalescerFirstScheduledAt: Date?
- 
-+    // Delegate-triggered state push debounce (crash guard — absorbs rapid WCSession delegate storms)
-+    private var pendingDelegateWorkItem: DispatchWorkItem?
-+    private var delegateCoalesceCount = 0
-+
-     // Queue drain state
-     private var hasPerformedStartupQueueDrain = false
-     private var lastQueueDeepDrainAt: TimeInterval = 0
-@@ -198,13 +202,29 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-         )
+@@ -299,16 +299,6 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+         }
      }
  
 -    /// Attempts to reestablish the Watch connection if it becomes unreachable
 -    private func retryConnection() {
 -        guard let session = session else { return }
-+    /// Cancel-and-replace debounce for delegate-triggered state pushes.
-+    /// Collapses N rapid callbacks (e.g. watch reboot storm) into one push after a 0.5s quiet window.
-+    private func scheduleDelegateTriggeredUpdate(source: String) {
-+        DispatchQueue.main.async { [weak self] in
-+            guard let self else { return }
-+            self.pendingDelegateWorkItem?.cancel()
-+            self.delegateCoalesceCount += 1
- 
+-
 -        if !session.isReachable {
 -            debug(.watch, "Reactivating watch session")
 -            session.activate()
-+            let count = self.delegateCoalesceCount
-+            let workItem = DispatchWorkItem { [weak self] in
-+                guard let self else { return }
-+                debug(.watch, "delegate_coalescer_fired source=\(source) coalesced=\(count)")
-+                self.delegateCoalesceCount = 0
-+                // This push supersedes any queued coalescer send (patch 09 behaviour)
-+                self.pendingSendWorkItem?.cancel()
-+                self.coalescerFirstScheduledAt = nil
-+                Task {
-+                    let state = await self.setupWatchState()
-+                    await self.sendDataToWatch(state)
-+                }
-+            }
-+            self.pendingDelegateWorkItem = workItem
-+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: workItem)
-         }
-     }
- 
-@@ -1054,6 +1074,11 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+-        }
+-    }
+-
+     /// Prepares the current state data to be sent to the Watch
+     /// - Returns: WatchState containing current glucose readings and trends and determination infos for displaying cob and iob in the view, or nil when there is nothing to send
+     func setupWatchState() async -> WatchState? {
+@@ -905,6 +895,11 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
              return
          }
  
@@ -175,48 +117,21 @@ index 5fd5079d3..4f2b194f5 100644
 +            return
 +        }
 +
-         info(
-             .watch,
-             "Watch session activated, state \(activationState.rawValue), reachable: \(session.isReachable), paired: \(session.isPaired), watch app installed: \(session.isWatchAppInstalled), remaining budget: \(session.remainingComplicationUserInfoTransfers)"
-@@ -1068,14 +1093,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-             cancelStaleQueuedTransfers()
-         }
+         info(.watch, "Watch session activated, state \(activationState.rawValue), reachable: \(session.isReachable)")
  
--        DispatchQueue.main.async {
--            self.pendingSendWorkItem?.cancel()
--            self.coalescerFirstScheduledAt = nil
+         // Try to send initial data after activation
+@@ -1118,10 +1113,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+         // A reachable watch asks for the state itself.
+         guard !session.isReachable else { return }
+ 
+-        // Try to reconnect after a short delay
+-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+-            self?.retryConnection()
 -        }
--        Task {
--            let state = await self.setupWatchState()
--            await self.sendDataToWatch(state)
--        }
-+        scheduleDelegateTriggeredUpdate(source: "activationCompleted")
++        debug(.watch, "Watch became unreachable, waiting for the system to reconnect")
      }
  
-     func session(_: WCSession, didReceiveMessage message: [String: Any]) {
-@@ -1260,20 +1278,10 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-         debug(.watch, "Watch reachable: \(session.isReachable), remaining budget: \(session.remainingComplicationUserInfoTransfers)")
- 
-         if session.isReachable {
--            DispatchQueue.main.async {
--                self.pendingSendWorkItem?.cancel()
--                self.coalescerFirstScheduledAt = nil
--            }
-             // Try to send data when connection is established
--            Task {
--                let state = await self.setupWatchState()
--                await self.sendDataToWatch(state)
--            }
-+            scheduleDelegateTriggeredUpdate(source: "reachabilityChanged")
-         } else {
--            // Try to reconnect after a short delay
--            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
--                self?.retryConnection()
--            }
-+            debug(.watch, "Watch became unreachable, waiting for the system to reconnect")
-         }
-     }
- 
+     /// Processes bolus requests received from the Watch
 -- 
 2.56.0
 

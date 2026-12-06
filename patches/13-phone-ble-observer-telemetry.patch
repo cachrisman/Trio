@@ -1,54 +1,40 @@
-From 08abf601943fc908575b4b3352bb4a9b5e70e73e Mon Sep 17 00:00:00 2001
+From 0289a6d9a4f099449e1c2e184b3fef8385d1e3aa Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Fri, 6 Nov 2026 17:51:29 +0100
+Date: Sun, 6 Dec 2026 03:14:11 +0100
 Subject: [PATCH] feat: phone-ble-observer-telemetry
 
-Trio-Patch-Source-Branch: feature/phone-ble-observer-telemetry
-Trio-Patch-Base: dc533adfeee98cf51f53a455a9fae7bbdaece77b
-Trio-Patch-Feature-Tip: 1859eb0b899468deab788f03b9ee09f4f3c3d079
-Trio-Patch-Generated: 2026-11-06T16:51:18Z
+Trio-Patch-Source-Branch: hstack/13
+Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
+Trio-Patch-Feature-Tip: 9ab9ccea375ce34e6aa5385df5b781d33340436b
+Trio-Patch-Generated: 2026-12-06T02:14:01Z
 Trio-Patch-Source-Commits:
- e81f316dd67a48938ff8bc82ea10aeb23bf37644 feat: ns-richer-settings
- 5e41a3af3f8bc9a298ce2435905a5b7c40a14c50 feat: g7-reading-time-with-seconds
- 7ff26ba2d455da5d8f25aa71afe7c09e9f684c65 feat: watch-error-reporting
- bc316423335fb17eaf758d5da960f973054a39d1 feat: cloud-logging
- a03a760d6068819a6f0db094ab4632881c07d368 feat: patch-metadata
- 57990818c50e710382cb8346f05774b786b52345 feat: watch-g7
- 8294fc9d669e10c86035e76e20d1da887f855743 feat: watch-session-crash-guard
- 51b61da7e0a722245021d6de313fe1390af80f76 feat: phone-ble-observer-telemetry
- bb54eb4a2b1d8e1c5dd0a0e0a60e414485bc468e phone-ble-observer-telemetry: drop the DeviceDataManager.cgmManager G7 fallback
- ec910b7ab895d4d33f657d2acfe4da3b962c5c6a Merge dev (1.0.0.3) into feature/phone-ble-observer-telemetry
- e15d33c7adade0daa20d33f84e951254b3bf960c watch: carry patch 04's Glucose Bobble sender lines so this patch's context matches the stack (TRIO-063)
- aacd2b3b0ecbcdfdf424d293b5b11c3c6821c36b watch: send the Glucose Bobble loop date and settings on the background channels (TRIO-063)
- 78ff6e8e87c6853aa7dbc4b9ba9d65acbf04dd26 watch: follow patch 04's move of the Glucose Bobble settings assignment ahead of the no-glucose return (TRIO-063)
- 3ab735a0083684035218467b59d3c48da947fc2e Merge dev (1.0.2.59) into feature/phone-ble-observer-telemetry; tree = dev + patches 01-10
- 1859eb0b899468deab788f03b9ee09f4f3c3d079 Port phone BLE observer telemetry and watch colour data onto upstream 1.0.2.59
+ 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
+ baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
+ b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
+ f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
+ eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
+ a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
+ 9f01460b2c18fe8f9495600494e9f434a25cb476 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 57fa40136f36b90205844536cab8054c2d8d1e2a feat: watch-session-crash-guard
+ 9ab9ccea375ce34e6aa5385df5b781d33340436b feat: phone-ble-observer-telemetry
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- f19d9363a9ac847de8e6c12a5acd685d05be56fa
- bca2c9a93345d165f68dc257dd7cee8ca4cee7fc
- d64aec69341345cffa16e72b239ed51922d813e4
- 155ae686f2d7b0cac8d1446cb5acca53e406843d
+ efaa70377dc47f20c493d15a726090aa5985f291
+ 1dc21aeb4ede43fe20902773c9b09960922f1dac
+ b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
+ 815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- d274628fc0fdf7f0b96071afde7524e9ff134706
- 16a6b025ce2aeead0c6cd7c5457a19109160e8e9
- 2cd8ea9752edfb2dd0b1d0eedc032e7eb8b6d35b
- c392f1d26b9ebb645e5f432fb42abfd863da3e8f
- 7182d4d75d6e701af5b61ead2f9a7a4e8ab3aa72
- 97c8ec3fee369cdb1b7d3b05565c6d069242d042
- ae7e8a600c305ad62ae4dd9e7fa5381ae1ddade9
- dc331987d96ca70418c4da81546497c2a1f09f99
+ 3d7f063d46e1b62c2367f480d2ecfd113dc382f8
+ 0e451418c463ad17682bda785df648e0892d9781
+ 5d2e2b24674b6e763a152615dc7d20dea086dc5c
 ---
- Trio/Sources/Application/TrioApp.swift        |  20 +-
- .../Sources/Helpers/DynamicGlucoseColor.swift |  39 ++--
- Trio/Sources/Helpers/GlucoseHueColor.swift    |  41 ++++
- Trio/Sources/Models/WatchGlucoseObject.swift  |   2 +-
- .../WatchManager/AppleWatchManager.swift      | 177 ++++++++++++------
- 5 files changed, 193 insertions(+), 86 deletions(-)
- create mode 100644 Trio/Sources/Helpers/GlucoseHueColor.swift
+ Trio/Sources/Application/TrioApp.swift        | 16 +++++++-
+ .../Sources/Helpers/DynamicGlucoseColor.swift | 38 ++++++++-----------
+ 2 files changed, 30 insertions(+), 24 deletions(-)
 
 diff --git a/Trio/Sources/Application/TrioApp.swift b/Trio/Sources/Application/TrioApp.swift
-index f1b13508d..3f34312a3 100644
+index 4665056a9..8a1189116 100644
 --- a/Trio/Sources/Application/TrioApp.swift
 +++ b/Trio/Sources/Application/TrioApp.swift
 @@ -1,6 +1,7 @@
@@ -69,7 +55,7 @@ index f1b13508d..3f34312a3 100644
          _ = resolver.resolve(FetchTreatmentsManager.self)!
          resolveOrLog(CalendarManager.self)
          resolveOrLog(UserNotificationsManager.self)
-@@ -110,6 +112,22 @@ extension Notification.Name {
+@@ -111,6 +113,18 @@ extension Notification.Name {
          startTelemetry()
      }
  
@@ -80,11 +66,7 @@ index f1b13508d..3f34312a3 100644
 +        G7Telemetry.emit = { [fetchGlucoseManager] payload in
 +            let g7 = fetchGlucoseManager?.cgmManager as? G7CGMManager
 +            let sensorName = g7?.sensorName ?? "nil"
-+            let line = G7StructuredTelemetryLogLine.formatCoreTelemetry(
-+                sensorName: sensorName,
-+                payload: payload,
-+                g7Session: "na"
-+            )
++            let line = G7StructuredTelemetryLogLine.formatCoreTelemetry(sensorName: sensorName, payload: payload)
 +            info(.cgm, line)
 +        }
 +    }
@@ -93,18 +75,17 @@ index f1b13508d..3f34312a3 100644
      /// `TelemetryClient` constructs the APS/device graph, whose first pump/CGM
      /// save crashes while the persistent stores are still loading.
 diff --git a/Trio/Sources/Helpers/DynamicGlucoseColor.swift b/Trio/Sources/Helpers/DynamicGlucoseColor.swift
-index 174013e1f..a69b201c3 100644
+index 1c37d8246..dd10d94f1 100644
 --- a/Trio/Sources/Helpers/DynamicGlucoseColor.swift
 +++ b/Trio/Sources/Helpers/DynamicGlucoseColor.swift
-@@ -34,35 +34,28 @@ public func getDynamicGlucoseColor(
+@@ -34,35 +34,27 @@ public func getDynamicGlucoseColor(
  // We'll shift color gradually one glucose point at a time
  // We'll shift through the rainbow colors of ROY-G-BIV from low to high
  // Start at red for lowGlucose, green for targetGlucose, and violet for highGlucose
 +//
 +// The parity-sensitive HSB math lives in the Foundation-only `glucoseHueComponents`
 +// (GlucoseHueColor.swift), shared with the watch so both sides compute identical colors.
-+// This wrapper only adds the SwiftUI `Color` (phone-only — the watch builds hex from the
-+// same components locally). Refactored in place (no symbol move) for build 205 / W5.
++// This wrapper only adds the SwiftUI `Color` (phone-only).
  public func calculateHueBasedGlucoseColor(
      glucoseValue: Decimal,
      highGlucose: Decimal,
@@ -148,336 +129,6 @@ index 174013e1f..a69b201c3 100644
  }
  
  // Discrete band colors sampled from the dynamic gradient above
-diff --git a/Trio/Sources/Helpers/GlucoseHueColor.swift b/Trio/Sources/Helpers/GlucoseHueColor.swift
-new file mode 100644
-index 000000000..734765faf
---- /dev/null
-+++ b/Trio/Sources/Helpers/GlucoseHueColor.swift
-@@ -0,0 +1,41 @@
-+import Foundation
-+
-+/// Foundation-only HSB components for the dynamic glucose color.
-+///
-+/// This is the parity-sensitive part of the dynamic color scheme, shared by the phone
-+/// (`DynamicGlucoseColor.calculateHueBasedGlucoseColor`) and the watch
-+/// (`WatchGlucoseColorComputer`) so both sides compute an identical hue/saturation/brightness.
-+///
-+/// **No SwiftUI / UIKit imports** — this file must compile in the watch extension target,
-+/// which does not link UIKit. The SwiftUI `Color` wrapper stays phone-side; the watch turns
-+/// these components into a hex string locally (HSB → RGB → `#RRGGBB`).
-+struct GlucoseHueComponents {
-+    let hue: Double
-+    let saturation: Double
-+    let brightness: Double
-+}
-+
-+/// Pure HSB math for the dynamic glucose color scheme. Mirrors the ROY-G-BIV sweep:
-+/// red at/below `low`, green at `target`, purple at/above `high`. Saturation 0.6, brightness 0.9
-+/// (must match `DynamicGlucoseColor`'s historical values for color parity).
-+func glucoseHueComponents(_ glucose: Decimal, high: Decimal, low: Decimal, target: Decimal) -> GlucoseHueComponents {
-+    let redHue = 0.0 / 360.0 // 0 degrees
-+    let greenHue = 120.0 / 360.0 // 120 degrees
-+    let purpleHue = 270.0 / 360.0 // 270 degrees
-+
-+    let hue: Double
-+    if glucose <= low {
-+        hue = redHue
-+    } else if glucose >= high {
-+        hue = purpleHue
-+    } else if glucose <= target {
-+        // Interpolate between red and green
-+        let ratio = Double(truncating: (glucose - low) / (target - low) as NSNumber)
-+        hue = redHue + ratio * (greenHue - redHue)
-+    } else {
-+        // Interpolate between green and purple
-+        let ratio = Double(truncating: (glucose - target) / (high - target) as NSNumber)
-+        hue = greenHue + ratio * (purpleHue - greenHue)
-+    }
-+    return GlucoseHueComponents(hue: hue, saturation: 0.6, brightness: 0.9)
-+}
-diff --git a/Trio/Sources/Models/WatchGlucoseObject.swift b/Trio/Sources/Models/WatchGlucoseObject.swift
-index 6fee5bcbd..97ff83243 100644
---- a/Trio/Sources/Models/WatchGlucoseObject.swift
-+++ b/Trio/Sources/Models/WatchGlucoseObject.swift
-@@ -8,6 +8,6 @@ import Foundation
- 
- struct WatchGlucoseObject: Hashable, Equatable, Codable {
-     let date: Date
-+    /// Canonical mg/dL. The watch converts to display units and computes color locally.
-     let glucose: Double
--    let color: String
- }
-diff --git a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-index 4f2b194f5..c849ffb22 100644
---- a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-+++ b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-@@ -39,6 +39,15 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-     private var currentGlucoseTarget: Decimal = 100.0
-     private var activeBolusAmount: Double = 0.0
- 
-+    /// Last non-empty G7 peripheral name — same string as `G7CGMManager.state.sensorID` (`sensorName`).
-+    /// Persisted because that identity can be missing at snapshot time while glucose pipeline still runs.
-+    /// Valid only with `lastKnownG7SensorActivatedAtEpoch` for the same session (`state.activatedAt`).
-+    @Persisted(key: "BaseWatchManager.lastKnownG7ActiveSensorName") private var lastKnownG7ActiveSensorName: String = ""
-+
-+    /// Session anchor: `G7CGMManager.state.activatedAt.timeIntervalSince1970` when the cached name was stored; `0` = none.
-+    /// EOS / scan-for-new clears both `sensorID` and `activatedAt` in `G7CGMManager.scanForNewSensor()` — verified in fork source.
-+    @Persisted(key: "BaseWatchManager.lastKnownG7SensorActivatedAtEpoch") private var lastKnownG7SensorActivatedAtEpoch: TimeInterval = 0
-+
-     // Queue for handling Core Data change notifications
-     private let queue = DispatchQueue(label: "BaseWatchManagerManager.queue", qos: .utility)
-     private var coreDataPublisher: AnyPublisher<Set<NSManagedObjectID>, Never>?
-@@ -230,6 +239,9 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
- 
-     /// Prepares the current state data to be sent to the Watch
-     /// - Returns: WatchState containing current glucose readings and trends and determination infos for displaying cob and iob in the view
-+    ///
-+    /// **G7 filter name:** On a fresh install, `g7_active_sensor_name` may be absent until the first snapshot where
-+    /// `G7CGMManager` exposes a non-empty `sensorID` — then the UserDefaults-backed cache survives later gaps. Expected.
-     func setupWatchState() async -> WatchState {
-         // Check if a watch is paired and reachable before doing expensive calculations
-         guard let session else {
-@@ -259,6 +271,49 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-             debug(.watch, "Watch state skipped: session not activated")
-             return WatchState(date: Date())
-         }
-+        let g7PhoneContext = await MainActor.run { () -> (seqCtx: (sequence: Int, timestamp: Date)?, resolvedSensorName: String?, resolvedActivationEpoch: Int64) in
-+            let g7 = fetchGlucoseManager.cgmManager as? G7CGMManager
-+            guard let g7 else { return (nil, nil, 0) }
-+            let seqCtx: (sequence: Int, timestamp: Date)?
-+            if let msg = g7.latestReading, let ts = g7.latestReadingTimestamp {
-+                seqCtx = (Int(msg.sequence), ts)
-+            } else {
-+                seqCtx = nil
-+            }
-+            // `sensorName` is `state.sensorID`; `sessionEpoch` uses `state.activatedAt` (equivalent to `G7CGMManager.sensorActivatedAt`).
-+            let sessionEpoch = g7.state.activatedAt?.timeIntervalSince1970 ?? 0
-+            let liveTrimmed = g7.sensorName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-+
-+            // EOS / scan-for-new: `G7CGMManager.scanForNewSensor()` clears `sensorID` and `activatedAt` together (fork source).
-+            // Do not treat `liveTrimmed.isEmpty && activatedAt != nil` as an error — that pairing is exactly when we may need the cache.
-+            if sessionEpoch == 0 {
-+                lastKnownG7ActiveSensorName = ""
-+                lastKnownG7SensorActivatedAtEpoch = 0
-+            }
-+
-+            if !liveTrimmed.isEmpty {
-+                lastKnownG7ActiveSensorName = liveTrimmed
-+                lastKnownG7SensorActivatedAtEpoch = sessionEpoch
-+            }
-+
-+            let cachedTrimmed = lastKnownG7ActiveSensorName.trimmingCharacters(in: .whitespacesAndNewlines)
-+            let cachedEpoch = lastKnownG7SensorActivatedAtEpoch
-+
-+            let resolved: String?
-+            let resolvedEpoch: Int64 // Int64 seconds matching the resolved name; 0 when none
-+            if !liveTrimmed.isEmpty {
-+                resolved = liveTrimmed
-+                resolvedEpoch = Int64(sessionEpoch.rounded())
-+            } else if !cachedTrimmed.isEmpty, sessionEpoch > 0, sessionEpoch == cachedEpoch {
-+                resolved = cachedTrimmed
-+                resolvedEpoch = Int64(cachedEpoch.rounded())
-+            } else {
-+                resolved = nil
-+                resolvedEpoch = 0
-+            }
-+            return (seqCtx, resolved, resolvedEpoch)
-+        }
-+
-         do {
-             let context = CoreDataStack.shared.newTaskContext()
-             context.name = "setupWatchState"
-@@ -283,6 +338,8 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
- 
-             return await context.perform {
-                 var watchState = WatchState(date: Date())
-+                watchState.g7ActiveSensorName = g7PhoneContext.resolvedSensorName
-+                watchState.g7ActivationEpoch = g7PhoneContext.resolvedActivationEpoch
-                 watchState.snoozeUntilDate = UserDefaults.standard
-                     .object(forKey: "UserNotificationsManager.snoozeUntilDate") as? Date ?? .distantPast
- 
-@@ -321,69 +378,29 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-                     return watchState
-                 }
- 
--                // Assign currentGlucose and its color
-+                // Assign currentGlucose
-                 /// Set current glucose with proper formatting
-                 watchState.currentGlucose = Decimal(latestGlucose.glucose).formatted(for: self.units)
- 
--                /// Calculate latest color
--                let hardCodedLow = Decimal(55)
--                let hardCodedHigh = Decimal(220)
--                let isDynamicColorScheme = self.glucoseColorScheme == .dynamicColor
--
--                let highGlucoseValue = isDynamicColorScheme ? hardCodedHigh : self.highGlucose
--                let lowGlucoseValue = isDynamicColorScheme ? hardCodedLow : self.lowGlucose
--                let highGlucoseColorValue = highGlucoseValue
--                let lowGlucoseColorValue = lowGlucoseValue
--                let targetGlucose = self.currentGlucoseTarget
--
--                let currentGlucoseColor = Trio.getDynamicGlucoseColor(
--                    glucoseValue: Decimal(latestGlucose.glucose),
--                    highGlucoseColorValue: highGlucoseColorValue,
--                    lowGlucoseColorValue: lowGlucoseColorValue,
--                    targetGlucose: targetGlucose,
--                    glucoseColorScheme: self.glucoseColorScheme
--                )
--
--                if Decimal(latestGlucose.glucose) <= self.lowGlucose || Decimal(latestGlucose.glucose) >= self.highGlucose {
--                    watchState.currentGlucoseColorString = currentGlucoseColor.toHexString()
--                } else {
--                    watchState.currentGlucoseColorString = "#ffffff" // white when in range; colored when out of range
--                }
-+                // Current glucose in canonical mg/dL — the watch computes the bubble color locally.
-+                watchState.currentGlucoseMgDl = Int(latestGlucose.glucose)
- 
--                // Stamp the active G7's EGV sequence when it lines up with this reading (within ~1.5 min;
--                // readings are 5 min apart), so the watch complication arbitration can dedup the
--                // direct-BLE vs phone-WC race by sequence. Direct-G7 only.
-+                // Stamp the active G7's EGV sequence when it lines up with this reading (readings are 5 min
-+                // apart), so the watch complication arbitration can dedup the direct-BLE vs phone-WC race
-+                // by sequence. Direct-G7 only; never for manual glucose.
-                 if !latestGlucose.isManual,
--                   let g7 = self.fetchGlucoseManager?.cgmManager as? G7CGMManager,
--                   let seq = g7.latestReading?.sequence,
--                   let seqDate = g7.latestReadingTimestamp,
--                   let glucoseDate = latestGlucose.date,
--                   abs(seqDate.timeIntervalSince(glucoseDate)) < 90
-+                   let ctx = g7PhoneContext.seqCtx,
-+                   let gd = latestGlucose.date,
-+                   abs(ctx.timestamp.timeIntervalSince(gd)) <= 120
-                 {
--                    watchState.g7Sequence = Int(seq)
-+                    watchState.g7Sequence = ctx.sequence
-                 }
- 
--                // Map glucose values
-+                // Map glucose values — canonical mg/dL, no color and no unit conversion (the watch
-+                // converts to display units and colors chart points locally).
-                 watchState.glucoseValues = glucoseObjects.compactMap { glucose in
-                     guard let date = glucose.date else { return nil }
--
--                    let glucoseValue = self.units == .mgdL
--                        ? Double(glucose.glucose)
--                        : Double(truncating: Decimal(glucose.glucose).asMmolL as NSNumber)
--
--                    let glucoseColor = Trio.getDynamicGlucoseColor(
--                        glucoseValue: Decimal(glucose.glucose),
--                        highGlucoseColorValue: highGlucoseColorValue,
--                        lowGlucoseColorValue: lowGlucoseColorValue,
--                        targetGlucose: targetGlucose,
--                        glucoseColorScheme: self.glucoseColorScheme
--                    )
--
--                    return WatchGlucoseObject(
--                        date: date,
--                        glucose: glucoseValue,
--                        color: glucoseColor.toHexString()
--                    )
-+                    return WatchGlucoseObject(date: date, glucose: Double(glucose.glucose))
-                 }
-                 .sorted { $0.date < $1.date }
- 
-@@ -531,9 +548,10 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-         let results = try await CoreDataStack.shared.fetchEntitiesAsync(
-             ofType: GlucoseStored.self,
-             onContext: context,
--            predicate: NSPredicate.glucose,
-+            predicate: NSPredicate.glucose(since: Date().addingTimeInterval(-2 * 60 * 60)), // ~2h window (the watch keeps the full 24h locally)
-             key: "date",
--            ascending: false
-+            ascending: false,
-+            fetchLimit: 24
-         )
- 
-         return try await context.perform {
-@@ -589,7 +607,6 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-         var dictionary: [String: Any] = [
-             WatchMessageKeys.date: state.date.timeIntervalSince1970,
-             WatchMessageKeys.currentGlucose: state.currentGlucose ?? "--",
--            WatchMessageKeys.currentGlucoseColorString: state.currentGlucoseColorString ?? "#ffffff",
-             WatchMessageKeys.trend: state.trend ?? "",
-             WatchMessageKeys.delta: state.delta ?? "",
-             WatchMessageKeys.iob: state.iob ?? "",
-@@ -597,9 +614,8 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-             WatchMessageKeys.lastLoopTime: state.lastLoopTime ?? "",
-             WatchMessageKeys.glucoseValues: state.glucoseValues.map { value in
-                 [
--                    "glucose": value.glucose,
--                    "date": value.date,
--                    "color": value.color
-+                    "glucoseMgDl": Int(value.glucose), // canonical mg/dL; renamed key so stale "glucose"/"color" payloads are ignored
-+                    "date": value.date
-                 ]
-             },
-             WatchMessageKeys.minYAxisValue: state.minYAxisValue,
-@@ -628,6 +644,21 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-             WatchMessageKeys.snoozeUntilDate: state.snoozeUntilDate.timeIntervalSince1970
-         ]
- 
-+        // Glucose color settings: canonical INTEGER mg/dL thresholds so the watch reproduces the
-+        // phone's color rules locally. Trio thresholds are integer mg/dL, so the Decimal→Int conversion is exact.
-+        dictionary[WatchMessageKeys.lowGlucoseThreshold] = NSDecimalNumber(decimal: lowGlucose).intValue
-+        dictionary[WatchMessageKeys.highGlucoseThreshold] = NSDecimalNumber(decimal: highGlucose).intValue
-+        dictionary[WatchMessageKeys.glucoseTarget] = NSDecimalNumber(decimal: currentGlucoseTarget).intValue
-+        dictionary[WatchMessageKeys.glucoseColorSchemeDynamic] = (glucoseColorScheme == .dynamicColor)
-+        if let currentMgDl = state.currentGlucoseMgDl {
-+            dictionary[WatchMessageKeys.currentGlucoseMgDl] = currentMgDl
-+        }
-+
-+        dictionary[WatchMessageKeys.g7ActiveSensorName] = state.g7ActiveSensorName ?? ""
-+        if state.g7ActivationEpoch > 0 {
-+            dictionary[WatchMessageKeys.g7ActivationEpoch] = state.g7ActivationEpoch // Int64 seconds; omitted when none (watch treats absence as legacy name-only)
-+        }
-+
-         var forecastData: [String: Any] = [
-             WatchMessageKeys.forecastConeMin: state.forecastConeMin,
-             WatchMessageKeys.forecastConeMax: state.forecastConeMax,
-@@ -901,17 +932,41 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-         // Build the complication payload from an explicit allowlist.
-         // Uses safe if-let inserts to avoid Optional-as-Any bridging issues.
-         // g7WatchAcquisitionArm is included so a toggle change made while the watch is unreachable still reaches it before its next launch.
-+        //
-+        // `g7ActiveSensorName` MUST be in this allowlist (not just on the reachable sendMessage
-+        // path that ships `fullMessage`). All three background WC channels — transferUserInfo,
-+        // transferCurrentComplicationUserInfo, and updateApplicationContext — use this subset.
-+        // Without it, a phone-side sensor swap or EOS that happens while the watch app is
-+        // unreachable would never propagate to the watch's `G7WatchSensorAdapter`, and the
-+        // adapter's direct-BLE path would keep tracking the stale sensor identity until the
-+        // next reachable foreground sendMessage. The watch-side handler is a no-op when the
-+        // key is absent (`applyG7ActiveSensorNameFromWatchPayloadIfPresent` returns early).
-         var complicationMessage: [String: Any] = [:]
-         let complicationAllowlist: [(String, String)] = [
-             (WatchMessageKeys.currentGlucose, "currentGlucose"),
--            (WatchMessageKeys.currentGlucoseColorString, "currentGlucoseColorString"),
-+            // The watch bakes the complication color from currentGlucoseMgDl (cached color settings).
-+            (WatchMessageKeys.currentGlucoseMgDl, "currentGlucoseMgDl"),
-+            // Carry the color settings + units on the background path too, so a background
-+            // complication bake uses current settings (not stale cache) after a change.
-+            (WatchMessageKeys.lowGlucoseThreshold, "lowGlucoseThreshold"),
-+            (WatchMessageKeys.highGlucoseThreshold, "highGlucoseThreshold"),
-+            (WatchMessageKeys.glucoseTarget, "glucoseTarget"),
-+            (WatchMessageKeys.glucoseColorSchemeDynamic, "glucoseColorSchemeDynamic"),
-+            (WatchMessageKeys.units, "units"),
-             (WatchMessageKeys.trend, "trend"),
-             (WatchMessageKeys.delta, "delta"),
-             (WatchMessageKeys.readingEpoch, "readingEpoch"),
-             (WatchMessageKeys.transferEnqueuedAt, "transferEnqueuedAt"),
-             (WatchMessageKeys.date, "date"),
-             (WatchMessageKeys.g7Sequence, "g7Sequence"), // dedup BLE/WC by sequence
--            (WatchMessageKeys.g7WatchAcquisitionArm, "g7WatchAcquisitionArm")
-+            (WatchMessageKeys.g7ActiveSensorName, "g7ActiveSensorName"),
-+            (WatchMessageKeys.g7ActivationEpoch, "g7ActivationEpoch"), // identity epoch travels with the name on the background path
-+            (WatchMessageKeys.g7WatchAcquisitionArm, "g7WatchAcquisitionArm"),
-+            // Glucose Bobble complication: the loop-status ring ages from lastLoopDate, so it
-+            // must ride the background channels too or the ring turns red whenever the watch app is
-+            // not in the foreground; the settings are small and change rarely.
-+            (WatchMessageKeys.lastLoopDate, "lastLoopDate"),
-+            (WatchMessageKeys.glucoseBobbleComplicationSettings, "glucoseBobbleComplicationSettings")
-         ]
-         for (key, name) in complicationAllowlist {
-             if let value = fullMessage[key] {
 -- 
 2.56.0
 

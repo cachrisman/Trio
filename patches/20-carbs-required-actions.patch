@@ -1,58 +1,49 @@
-From cdc9b46e5776c038fdc6e82ab382f8a656ede9e9 Mon Sep 17 00:00:00 2001
+From 889987ae695b7ce5da7fcef8a60e9b8df6d325ff Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Fri, 6 Nov 2026 18:24:31 +0100
+Date: Sun, 6 Dec 2026 03:14:45 +0100
 Subject: [PATCH] feat: carbs-required-actions
 
-Trio-Patch-Source-Branch: feature/carbs-required-actions
-Trio-Patch-Base: dc533adfeee98cf51f53a455a9fae7bbdaece77b
-Trio-Patch-Feature-Tip: efcf5c4033fcd73a884fa0247f85ea912de12162
-Trio-Patch-Generated: 2026-11-06T17:24:20Z
+Trio-Patch-Source-Branch: hstack/20
+Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
+Trio-Patch-Feature-Tip: 691103671119d098356cc8e3ff0943841fe9d878
+Trio-Patch-Generated: 2026-12-06T02:14:35Z
 Trio-Patch-Source-Commits:
- 3fc966f6c0d2547d16ead3ebd489bb3fc22dd338 feat: ns-richer-settings
- efda10438c4250e19e8c8b0a04cedfa1aa22c1d3 feat: g7-reading-time-with-seconds
- 1275059f4629b29cba2b4e9427344b627b54f18b feat: glucose-bobble-shared
- 927c79ef144c71d9bcb5a7c8706672b195548819 feat: glucose-circular-complication
- 396acd513ce0017412d4cb786ebf745146a159d1 feat: watch-error-reporting
- 4aaf697cc2484b61c58f072ccd6f5e8a74f53737 feat: cloud-logging
- f99e77ddea31a4ab5b0ef37a86cc391008b86fd3 feat: patch-metadata
- 7ce8ae1fc8c5953b0084169e665dcc55b3a3b0c7 feat: watch-g7
- 1d02bcdb16d4dc286d455e5ae45e09db339e160c feat: watch-session-crash-guard
- c9536c3ee9eb697109c7e8cfba5bfb9c53b61864 feat: phone-ble-observer-telemetry
- c33e126ca3ffae31d9dadfdc74f6eab2ff352d10 feat: temp-target-default-tab
- 081295dc83255161a579f65d91cf0d51837bf8fd feat: ns-backfill-on-pull
- 8edceb971c8e93de8f369e8c894a93eb4a85b06c feat: treatments-bolus-mode
- 5897c43d7f9635ec62aac28063fd8bb2cbe2b985 feat: pull-to-loop-rearm
- fd970bf02a81062c536ab97d74373b94f6a82f1f feat: filestorage-append-probe-log
- 08686d4ddcaae37bdbfcadc07c336f0e23c16e7e feat: live-activity-big-glucose
- e446c7d6b49cd2ae5bae1b729e043e21dc0e6f5c Carbs Required: show current glucose, drop Snooze 6 hrs, one-tap Log Carbs on iPhone and Watch (TRIO-092)
- 69ead802b9d1e8cb67b3220edff9a6b855f58fc3 Carbs Required: make freshCachedReading private so it may return the private LatestReading type (TRIO-092, build 234 compile error)
- 0bc1cdf6b4fed2c5ea4169d249ec1c59d7c23a6a Glucose alarms: optional current glucose, change per minute and trend in notifications; Low Glucose Soon checks the whole 20-min forecast (TRIO-100)
- ee6388ad1358258844baf5e08c08c22471413029 Merge dev (1.0.2.59) into feature/carbs-required-actions; tree = dev + patches 01-19
- efcf5c4033fcd73a884fa0247f85ea912de12162 Port Carbs Required actions onto upstream 1.0.2.59 + patches 01-19
+ 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
+ baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
+ b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
+ f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
+ eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
+ a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
+ 9f01460b2c18fe8f9495600494e9f434a25cb476 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 57fa40136f36b90205844536cab8054c2d8d1e2a feat: watch-session-crash-guard
+ 9ab9ccea375ce34e6aa5385df5b781d33340436b feat: phone-ble-observer-telemetry
+ 3abb5779d1b98359958e8e6a4ecff69817b92d12 feat: temp-target-default-tab
+ 51eeb102fab2c103cafde99624265dd2df8c4e9e feat: ns-backfill-on-pull
+ b8aa82d4a13482a5d2273f7146bf7dd658d1ea16 feat: treatments-bolus-mode
+ 22e72575afb840db611790526fd30bbc86b3b3a3 feat: pull-to-loop-rearm
+ 805bfa1f6bc702713621b6d6be1f57a8d720d7dc feat: filestorage-append-probe-log
+ c50df87c065b78e45f819b4554867d4b05b6eb23 feat: live-activity-big-glucose
+ 691103671119d098356cc8e3ff0943841fe9d878 feat: carbs-required-actions
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- 2a87a1ff2d0539800ffae9121fa36f55062a6437
- 048a4e31dfc49c4a3fc0d790a9c3dfcd34281f6e
- 89f81ae06fd40096a1c417cecc185ca61c5a13f5
- 6eed212e6060ceee70aaab8193f15a1d285c7806
- d64aec69341345cffa16e72b239ed51922d813e4
- e285beedcb4f504b2f8c656b97290f1450af6f5b
+ efaa70377dc47f20c493d15a726090aa5985f291
+ 1dc21aeb4ede43fe20902773c9b09960922f1dac
+ b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
+ 815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 29980df3481db07766ab3d4fc664b743486fd452
- 6e19605fa4a0e9019246ec27ea40f7ed87784dc6
- 176de71b845171328278a45839d380ebd989d859
+ 3d7f063d46e1b62c2367f480d2ecfd113dc382f8
+ 0e451418c463ad17682bda785df648e0892d9781
+ 5d2e2b24674b6e763a152615dc7d20dea086dc5c
  492b650f7cb97b4fe97aa75b97efe926e26cac36
- 7904d94477f3baece5a02b3feb1b0e723332bc2d
- 5a3b791994e7bfa4d60a98d45b88a6c90f448570
+ d0b1b78e21bbbf6a4947dceacdf34c8dfdf7239d
+ bfa375b13f668fa87e5503356139c58af90f13a2
  1dc2f08cb57d6c52486df9aae39b8cf6bf69c41d
  b0bb32b048c318bd05fac5a9ff072e9cc7a7aa21
- 68e22bac371b1438f314151e0a93b3a432c3ad4d
- 9ae77b8c9b0e6152ebe11498975a729e68dd4524
- d502f6d0d6706d3db0a432a63bb7fee717d19ab1
- 7080d03c528776a73c90536abf76db38f7739c7c
- 0bd742dc9b8547d9478146e0add6f1c8d8047b8f
+ ea01619f5391b0214d89bac49690a854e077114b
+ 0373e6ff4e25e8e99ba52ceef3dfc041c3bd3811
 ---
- .../Helper/WatchNotificationHandler.swift     |  64 ++++
+ .../Alarms/WatchNotificationHandler.swift     |  64 ++++
  .../GlucoseAlertConfiguration.swift           |  20 +-
  .../Models/NotificationIdentifiers.swift      |  48 +++
  Trio/Sources/Models/WatchMessageKeys.swift    |   7 +
@@ -61,16 +52,16 @@ Trio-Patch-Source-PatchIds:
  .../Alerts/GlucoseAlertCoordinator.swift      | 279 +++++++++++++++---
  .../TrioUserNotificationAlertScheduler.swift  |  29 +-
  .../UserNotificationsManager.swift            | 203 +++++++++++++
- .../WatchManager/AppleWatchManager.swift      |  32 ++
+ .../WatchManager/AppleWatchManager.swift      |  25 ++
  .../ForecastedGlucoseEvaluatorTests.swift     |  57 ++++
  TrioTests/GlucoseAlertCoordinatorTests.swift  | 259 ++++++++++++++++
- 12 files changed, 994 insertions(+), 44 deletions(-)
+ 12 files changed, 987 insertions(+), 44 deletions(-)
 
-diff --git a/Trio Watch App Extension/Helper/WatchNotificationHandler.swift b/Trio Watch App Extension/Helper/WatchNotificationHandler.swift
-index 07b3af3af..8f3194050 100644
---- a/Trio Watch App Extension/Helper/WatchNotificationHandler.swift	
-+++ b/Trio Watch App Extension/Helper/WatchNotificationHandler.swift	
-@@ -57,6 +57,7 @@ final class WatchNotificationHandler: NSObject, UNUserNotificationCenterDelegate
+diff --git a/Trio Watch App Extension/Alarms/WatchNotificationHandler.swift b/Trio Watch App Extension/Alarms/WatchNotificationHandler.swift
+index f78e96857..f6f203184 100644
+--- a/Trio Watch App Extension/Alarms/WatchNotificationHandler.swift	
++++ b/Trio Watch App Extension/Alarms/WatchNotificationHandler.swift	
+@@ -21,6 +21,7 @@ final class WatchNotificationHandler: NSObject, UNUserNotificationCenterDelegate
  
              var categories = existingCategories
              categories.update(with: glucoseCategory)
@@ -78,7 +69,7 @@ index 07b3af3af..8f3194050 100644
              // UNUserNotificationCenter methods should be called on main thread
              Task { @MainActor in
                  center.setNotificationCategories(categories)
-@@ -71,6 +72,12 @@ final class WatchNotificationHandler: NSObject, UNUserNotificationCenterDelegate
+@@ -49,6 +50,12 @@ final class WatchNotificationHandler: NSObject, UNUserNotificationCenterDelegate
          didReceive response: UNNotificationResponse,
          withCompletionHandler completionHandler: @escaping () -> Void
      ) {
@@ -91,7 +82,7 @@ index 07b3af3af..8f3194050 100644
          defer { completionHandler() }
  
          guard let action = NotificationResponseAction(rawValue: response.actionIdentifier) else { return }
-@@ -100,4 +107,61 @@ final class WatchNotificationHandler: NSObject, UNUserNotificationCenterDelegate
+@@ -82,4 +89,61 @@ final class WatchNotificationHandler: NSObject, UNUserNotificationCenterDelegate
              session.transferUserInfo(payload)
          }
      }
@@ -277,12 +268,12 @@ index 657897b74..9eb73ca5d 100644
 +    }
  }
 diff --git a/Trio/Sources/Models/WatchMessageKeys.swift b/Trio/Sources/Models/WatchMessageKeys.swift
-index 185f67751..d3b2f29d9 100644
+index d6741ff47..dd83e1b40 100644
 --- a/Trio/Sources/Models/WatchMessageKeys.swift
 +++ b/Trio/Sources/Models/WatchMessageKeys.swift
-@@ -89,3 +89,10 @@ enum WatchMessageKeys {
-     // Glucose Bobble complication
-     static let glucoseBobbleComplicationSettings = "glucoseBobbleComplicationSettings"
+@@ -97,3 +97,10 @@ enum WatchMessageKeys {
+     static let forecastConeMax = "forecastConeMax"
+     static let forecastLines = "forecastLines"
  }
 +
 +extension WatchMessageKeys {
@@ -1118,28 +1109,26 @@ index 8584391ed..589f64860 100644
 +    }
 +}
 diff --git a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-index c849ffb22..bfbe4fc39 100644
+index 7a470ba4a..bbd2c0389 100644
 --- a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
 +++ b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-@@ -1293,6 +1293,16 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
-         }
+@@ -909,11 +909,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
      }
  
-+    /// Exists only for the Carbs Required "Log Carbs" request, the one watch message sent with a reply handler.
-+    /// Any other message is answered with an empty reply and is never forwarded to the dosing dispatch in
-+    /// `session(_:didReceiveMessage:)`.
-+    func session(_: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+     /// Every path must call `replyHandler`.
++    /// A Log Carbs request from a Carbs Required notification is answered by `handleLogCarbsRequest`.
+     func session(
+         _ session: WCSession,
+         didReceiveMessage message: [String: Any],
+         replyHandler: @escaping ([String: Any]) -> Void
+     ) {
 +        if handleLogCarbsRequest(message, replyHandler: replyHandler) { return }
 +
-+        replyHandler([:])
-+        warning(.watch, "Ignored watch message with reply handler, keys: \(message.keys.sorted().joined(separator: ", "))")
-+    }
-+
-     func session(_: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-         let raw = applicationContext["complicationLastValidTimestamp"]
-         let timestamp = (raw as? TimeInterval) ?? (raw as? NSNumber)?.doubleValue
-@@ -1692,3 +1702,25 @@ extension BaseWatchManager {
-         case genericFailure = "failure"
+         guard let requestWatchUpdate = message[WatchMessageKeys.requestWatchUpdate] as? String,
+               requestWatchUpdate == WatchMessageKeys.watchState
+         else {
+@@ -1547,3 +1550,25 @@ enum ComplicationTransferBudget {
+         return date.timeIntervalSince(lastTransfer) >= max(spreadInterval, minimumInterval)
      }
  }
 +

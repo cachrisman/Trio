@@ -9,7 +9,10 @@ module SyncProjectFilesConfig
     "Trio" => [
       "Trio/Sources/**/*.{swift,m,mm}",
       "Trio Watch Shared/ComplicationLogBuffer.swift",
-      "Trio Watch Shared/TrioComplicationDataStore.swift"
+      "Trio Watch Shared/TrioComplicationDataStore.swift",
+      # The data store reads the Bobble snapshot and the fork kill switches (TRIO-136 hybrid).
+      "Trio Watch Shared/GlucoseComplicationSnapshot.swift",
+      "Trio Watch Shared/WatchForkSwitches.swift"
     ],
     "Trio Watch App" => [
       "Trio Watch App Extension/**/*.{swift,m,mm}",
@@ -22,6 +25,10 @@ module SyncProjectFilesConfig
       "Trio Watch Shared/ComplicationLogBuffer.swift",
       "Trio Watch Shared/TrioComplicationDataStore.swift",
       "Trio Watch Shared/GlucoseComplicationSnapshot.swift",
+      "Trio Watch Shared/WatchForkSwitches.swift",
+      # Upstream's ComplicationViews.swift (a Watch App member) draws the Glucose Bobble (TRIO-136 hybrid).
+      "Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift",
+      "Trio/Sources/Views/Triangle.swift",
       "Trio/Sources/Models/GlucoseBobbleComplicationSettings.swift"
     ],
     "Trio Watch Complication Extension" => [
@@ -31,6 +38,7 @@ module SyncProjectFilesConfig
       "Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift",
       "Trio/Sources/Views/Triangle.swift",
       "Trio Watch Shared/GlucoseComplicationSnapshot.swift",
+      "Trio Watch Shared/WatchForkSwitches.swift",
       "Trio/Sources/Models/GlucoseBobbleComplicationSettings.swift"
     ],
     "LiveActivityExtension" => ["LiveActivity/**/*.{swift,m,mm}"]

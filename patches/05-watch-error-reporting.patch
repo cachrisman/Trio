@@ -1,51 +1,39 @@
-From 17794615fe96327461ba431e90ef37d1fb720bec Mon Sep 17 00:00:00 2001
+From 488023a6978ce580a02e388a6a1eee827f757e80 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Fri, 6 Nov 2026 16:07:03 +0100
+Date: Sun, 6 Dec 2026 02:52:54 +0100
 Subject: [PATCH] feat: watch-error-reporting
 
-Trio-Patch-Source-Branch: feature/watch-error-reporting
-Trio-Patch-Base: dc533adfeee98cf51f53a455a9fae7bbdaece77b
-Trio-Patch-Feature-Tip: 7cba9ead0e04fdb8dc0d4fea88baa504703fcb98
-Trio-Patch-Generated: 2026-11-06T15:06:48Z
+Trio-Patch-Source-Branch: hstack/05
+Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
+Trio-Patch-Feature-Tip: f122feeecd7a9bc9a803810515f32f26be747ebd
+Trio-Patch-Generated: 2026-12-06T01:52:46Z
 Trio-Patch-Source-Commits:
- 53ac829f5ef436c0f39e72d97eaff2a9da665b98 feat: ns-richer-settings
- 7efe8a135fd76228c8f952603da8fe2d0ec788bf feat: g7-reading-time-with-seconds
- f6222651d1c0e7da01128861223b43b1bb4f151c feat: treatments-fixed-bottom-action
- bdc15f99bccf64a57c087aeefb91a1b2af208cee feat: watch error reporting
- a0fb767da22dff360dda869680f31c9af36c4dfa Merge dev (0.8.4.61 upstream sync) into feature/watch-error-reporting
- e4ba503c49d1f2ab7d3cd6376e3eabd96f64d853 Merge branch 'dev' into feature/watch-error-reporting
- f6ca271f440094b91b405627145849bfeebf0966 watch: set isUploadedToHealth/Tidepool on watch-entered carbs (TRIO-037)
- 5a40d8ad656bcff6b5a51c8b924a1047e6a4f22e watch: ACK only after the payload has actually been handled (TRIO-043)
- fb198cc959e2df51eb3473f04bd8c08f3bdcb544 watch: correct two TRIO-043 comments that overstated their guarantees
- e053775c27b457eb702bc287e7537a55c7f1eea8 Merge dev (0.8.4.106) into feature/watch-error-reporting
- 531078b9cf7863919b8096425fc3199ee51fd10c Merge dev (1.0.2.59) into feature/watch-error-reporting, taking dev's tree
- 7cba9ead0e04fdb8dc0d4fea88baa504703fcb98 watch: rebuild error reporting on upstream's watch log pipeline
+ 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
+ baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
+ b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
+ f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- ee4fda53fe1f87c338ca7d73ed1ac5e9761fa09c
- ed97df36e4b18886dc68346ea67ceb00ed61b72f
- f26f8a63ea5839d8752cf9cbf1f95741a89a958c
- 5092c2d3231574f24a9fe35f2f7443bff6dde870
- effa4e5be63dad9f77a8743b6aba4e27dce7a277
- 6ac3161235528aac14b650a1cc40eae8c437fe2f
- 40b36224e87fd6e18c9a38873bd375cfcdc8133e
- 52cfc79a501ddbadd1c3d27470b4505ef619e056
+ efaa70377dc47f20c493d15a726090aa5985f291
+ 1dc21aeb4ede43fe20902773c9b09960922f1dac
+ b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
 ---
- Trio Watch App Extension/TrioWatchApp.swift   | 12 +++
- .../WatchErrorReporter.swift                  | 77 +++++++++++++++++++
- Trio Watch App Extension/WatchLogger.swift    | 16 ++++
+ .../App/TrioWatchApp.swift                    | 12 +++
+ .../Helper/WatchErrorReporter.swift           | 77 +++++++++++++++++++
+ .../Helper/WatchLogger.swift                  | 16 ++++
  .../Watch/WatchCrashlyticsForwarder.swift     | 63 +++++++++++++++
  .../Sources/Logger/Watch/WatchLogIngest.swift |  2 +
  5 files changed, 170 insertions(+)
- create mode 100644 Trio Watch App Extension/WatchErrorReporter.swift
+ create mode 100644 Trio Watch App Extension/Helper/WatchErrorReporter.swift
  create mode 100644 Trio/Sources/Logger/Watch/WatchCrashlyticsForwarder.swift
 
-diff --git a/Trio Watch App Extension/TrioWatchApp.swift b/Trio Watch App Extension/TrioWatchApp.swift
-index 36acac18e..8fef84080 100644
---- a/Trio Watch App Extension/TrioWatchApp.swift	
-+++ b/Trio Watch App Extension/TrioWatchApp.swift	
-@@ -7,6 +7,12 @@ import UserNotifications
-     init() {
+diff --git a/Trio Watch App Extension/App/TrioWatchApp.swift b/Trio Watch App Extension/App/TrioWatchApp.swift
+index 62d9b7c85..059a65f8a 100644
+--- a/Trio Watch App Extension/App/TrioWatchApp.swift	
++++ b/Trio Watch App Extension/App/TrioWatchApp.swift	
+@@ -12,6 +12,12 @@ import WatchKit
+         _ = WatchCGMHost.shared
          WatchNotificationHandler.shared.configure()
          WatchLogger.shared.info(.lifecycle, "App launched")
 +
@@ -57,10 +45,10 @@ index 36acac18e..8fef84080 100644
      }
  
      var body: some Scene {
-@@ -14,6 +20,12 @@ import UserNotifications
-             TrioMainWatchView()
+@@ -20,6 +26,12 @@ import WatchKit
          }
          .onChange(of: scenePhase) { _, newScenePhase in
+             WatchState.shared.setAppActive(newScenePhase == .active)
 +            if newScenePhase == .active {
 +                WatchErrorReporter.markBecameActiveImmediately()
 +            }
@@ -70,11 +58,11 @@ index 36acac18e..8fef84080 100644
              if newScenePhase == .background {
                  WatchLogger.shared.info(.lifecycle, "App moved to background")
                  WatchLogger.shared.didEnterBackground()
-diff --git a/Trio Watch App Extension/WatchErrorReporter.swift b/Trio Watch App Extension/WatchErrorReporter.swift
+diff --git a/Trio Watch App Extension/Helper/WatchErrorReporter.swift b/Trio Watch App Extension/Helper/WatchErrorReporter.swift
 new file mode 100644
 index 000000000..263fe9c38
 --- /dev/null
-+++ b/Trio Watch App Extension/WatchErrorReporter.swift	
++++ b/Trio Watch App Extension/Helper/WatchErrorReporter.swift	
 @@ -0,0 +1,77 @@
 +import Foundation
 +
@@ -153,10 +141,10 @@ index 000000000..263fe9c38
 +            .joined()
 +    }
 +}
-diff --git a/Trio Watch App Extension/WatchLogger.swift b/Trio Watch App Extension/WatchLogger.swift
+diff --git a/Trio Watch App Extension/Helper/WatchLogger.swift b/Trio Watch App Extension/Helper/WatchLogger.swift
 index 12d653fd4..a8f5bbef6 100644
---- a/Trio Watch App Extension/WatchLogger.swift	
-+++ b/Trio Watch App Extension/WatchLogger.swift	
+--- a/Trio Watch App Extension/Helper/WatchLogger.swift	
++++ b/Trio Watch App Extension/Helper/WatchLogger.swift	
 @@ -51,6 +51,22 @@ final class WatchLogger: Sendable {
          log(.error, category, Self.message(message, error: error))
      }

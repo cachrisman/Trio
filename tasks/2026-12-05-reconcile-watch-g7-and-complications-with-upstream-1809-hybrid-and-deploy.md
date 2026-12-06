@@ -6,8 +6,8 @@ status = "open"
 kind = "project"
 source = "human"
 created = 2026-12-05
-updated = 2026-12-05
-touched = 2026-12-05
+updated = 2026-12-06
+touched = 2026-12-06
 tags = ["watch", "g7", "upstream-sync", "build", "testflight"]
 design = "docs/superpowers/specs/2026-12-05-watch-g7-hybrid-reconciliation-design.md"
 +++
@@ -32,3 +32,16 @@ Child tasks: TRIO-137..TRIO-146 = plan Tasks 2..11.
 ### Baseline correction (2026-12-05, controller)
 
 Patch 02 failed in the new worktree only because it carries the G7SensorKit pointer move 08d4886 → 8e134d0, while dev's gitlink is now b44b00bf (upstream). Task 3's repin refreshes that base side. Patch 02 was skipped in `../Trio-g7hybrid`, and the pointer and `.gitmodules` change come back in the R3 commit after Task 3. With 02 skipped, 03 applied and 04 failed (merge conflict), as the plan expected. Branch head f6b008a40 = dev + 01 + 03.
+
+
+## Patch regeneration: deletions (TRIO-146, Task 11 Step 3)
+
+Each deleted line in the regenerated patches 05, 09, 10, 13, 16 and 20 is listed and justified, hunk by hunk, in `.superpowers/sdd/2026-12-05-watch-g7-hybrid-reconciliation/task-11-deletions.md`.
+
+- **Counts.** 48 hunks with deletions: 32 justified by a task report or ruling, 16 mechanical in-place rewrites, 0 unexplained.
+- **Patch 04.** Deleted outright (R30). Its Glucose Bobble lives on in 09 as upstream's sixth complication kind.
+- **Pump code untouched.** No deleted line mentions Omnipod, pump, `managerIdentifier` or migration, and no patch touches `Trio/Sources/APS/DeviceDataManager.swift`.
+- **Dosing- and carb-adjacent deletions.**
+  - 16: the Reduced/Super Bolus toggles became a segmented picker (TRIO-140 AC-2, operator).
+  - 20: the carbs-required alert path, alert text and firing only. Low-Glucose-Soon now checks the whole 20-min forecast window (TRIO-145 AC-2, operator).
+  - 09: the treatment, override and temp-target buttons are gated by `isPhoneCommandUnavailable` (TRIO-144 AC-2, operator).
