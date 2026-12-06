@@ -34,12 +34,12 @@ index 79da6ecc3..0c1158c6b 100644
  [submodule "MinimedKit"]
  	path = MinimedKit
 diff --git a/G7SensorKit b/G7SensorKit
-index b44b00bf1..245fb560b 160000
+index b44b00bf1..c2d751670 160000
 --- a/G7SensorKit
 +++ b/G7SensorKit
 @@ -1 +1 @@
 -Subproject commit b44b00bf192f564e93c85daab17ac919aa56810e
-+Subproject commit 245fb560b9fe0371ef855ef9f46532af37f5d9de
++Subproject commit c2d75167097ea68fa38029b1a40782ace45c0dbc
 -- 
 2.56.0
 

@@ -206,3 +206,11 @@ Adds to "Override list (complete, round 1)". Items (a)-(d) were named by the re-
 32. (k) Telemetry-only additions in G7Sensor: `egv_received`, `backfill_toggle_state`, `gatt_ready`, `sensor_name_locked`, `backfill_notify_failed`; `noteGlucoseReceived()` call (C-210-6) feeds `receivedGlucoseSinceConnect` and the watchdogs; `G7Sensor` `diagnosticsSnapshot()` and `noteLatestReading` made public for the Trio watch app.
 
 Not overrides (checked): `G7CGMManagerState`/`G7SettingsView` additions are features listed in round-1 item 21; pbxproj and `os(iOS)` entries: none remain.
+
+
+## Codex review 2026-12-06: FAIL (not recordable as a reviews entry)
+
+codex-work gpt-5.6-terra, run 848ac139-fed6-4f96-aeb3-656d2222fcf7, G7SensorKit 245fb56 vs upstream b44b00b. Note: /Users/charlie/Code/personal/health/diabetes/G7SensorKit/.task-relay/notes/20261206-074848-58948-codex-work-review.md. `tasks review` refuses it because 245fb56 lives in the G7SensorKit repo, not in Trio-dev.
+
+- HIGH: the merge dropped the fork's TRIO-111 `pendingRestoredConnectedResume`; `G7WatchAcquisition.restored` still returns early before power-on and relies on it, so a restored connected watch link is never resumed on the arm path. Not reachable in build 243: `G7BackgroundHints.isWatchAcquisitionArmEnabled` defaults to false and Trio never sets it, so the stock path (upstream #147 restoredPeripherals) runs. Follow-up: fix the deferral or remove the arm.
+- MEDIUM: a rate-gated connect during unbound new-sensor discovery is not retried after the gate drains. Pre-existing fork code (June 2026), documented in place as an accepted limitation. Follow-up.

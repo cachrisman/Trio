@@ -19,11 +19,11 @@ phase = "pre-review"
 state = "met"
 added_at = 2026-12-05
 evidence_kind = "commit"
-evidence = "9bf513cff — regenerated 05/09/10/13/16/20 + 04 deleted (be24967f0); each patch applied to hstack/<prev> equals hstack/NN; deletions inventoried (51 hunks, 0 unexplained); codex task review round 2 PASS; final-review fix folded into 09"
+evidence = "782796462 — 09/10/13/16/20 regenerated for the Sendable and HealthKit plist/entitlement fixes; each patch applied to hstack/<prev> equals hstack/NN (0 diffs); deletions unchanged since the 51-hunk inventory (fixes only add lines)"
 met_at = 2026-12-06
-met_ts = "2026-12-06T03:32:31+01:00"
+met_ts = "2026-12-06T07:47:30+01:00"
 met_by = "claude-code"
-met_commit = "9bf513cff278549f5f77ad412effcd0a31083ade"
+met_commit = "702bea43400c13780b9c6a953357944c8825ac0d"
 
 [[acceptance]]
 id = "AC-2"
@@ -33,11 +33,11 @@ phase = "pre-review"
 state = "met"
 added_at = 2026-12-05
 evidence_kind = "commit"
-evidence = "9bf513cff — patch-test.sh: all 16 patches applied, patch-audit PASSED (38 warnings), DeviceDataManager sentinel present"
+evidence = "782796462 — patch-test.sh: all 16 patches applied, patch-audit PASSED (38 warnings); build 243 built from these patches and processed on TestFlight"
 met_at = 2026-12-06
-met_ts = "2026-12-06T03:32:32+01:00"
+met_ts = "2026-12-06T07:47:30+01:00"
 met_by = "claude-code"
-met_commit = "9bf513cff278549f5f77ad412effcd0a31083ade"
+met_commit = "702bea43400c13780b9c6a953357944c8825ac0d"
 
 [[sessions]]
 host = "claude-code"

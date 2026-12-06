@@ -1,55 +1,56 @@
-From 38e35048676aeb992e3485f772a2987360b2d089 Mon Sep 17 00:00:00 2001
+From 0a3ea1b7238e83fd0e7b006a05e0d5cdadc78d32 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 07:15:04 +0100
+Date: Sun, 6 Dec 2026 08:54:45 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
-Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 30313220988272a8e205d04fe6d95e13daf4e04a
-Trio-Patch-Generated: 2026-12-06T06:14:46Z
+Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
+Trio-Patch-Feature-Tip: 924cfc7b966666d9c4768f27aecc58ca8b65538a
+Trio-Patch-Generated: 2026-12-06T07:54:27Z
 Trio-Patch-Source-Commits:
- 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
- baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
- b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
- f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
- eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
- a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 30313220988272a8e205d04fe6d95e13daf4e04a feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
+ 78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
+ 1ffb2cb4e60462386c5497ef01fe94cb27a530ca feat: glucose-bobble-shared
+ 7c0c910718f8fd8909bd353441e9b3610d4448ff feat: watch-error-reporting
+ afad43283f160c99ee90f547982d06b732f6457b feat: cloud-logging
+ c6152f21c5001b73572908cf6b99a3a982dd9f09 feat: patch-metadata
+ 924cfc7b966666d9c4768f27aecc58ca8b65538a feat: watch-g7
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
- 1dc21aeb4ede43fe20902773c9b09960922f1dac
+ 6ebe20ffda05645805f610009bfab059e55cfe17
  b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 0b61f9fd738dce177971766ecd2eb26107edf8fc
+ e578119661124404c3f51c7e5b0e680de26ae92f
 ---
- .../App/TrioWatchApp.swift                    |   33 +
+ .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
  .../ComplicationState.swift                   |   68 +
- .../ComplicationViews.swift                   |  149 +-
- .../Devices/WatchCGMHost.swift                |    2 +
- .../Devices/WatchHealthKitFallback.swift      |  596 +++++
+ .../ComplicationViews.swift                   |  167 +-
+ .../Devices/WatchCGMHost.swift                |    3 +
+ .../Devices/WatchHealthKitFallback.swift      |  711 ++++++
  .../Devices/WatchLinkStall.swift              |   93 +
- .../Devices/WatchReadingIngest.swift          |  183 ++
+ .../Devices/WatchReadingIngest.swift          |  216 ++
  .../Helper/ComplicationLogForwarder.swift     |  252 ++
  .../Helper/WatchLogger+Legacy.swift           |   18 +
  .../Helper/WatchResidentTelemetry.swift       |  140 ++
  .../Helper/WatchTelemetryRing.swift           |  324 +++
  Trio Watch App Extension/Info.plist           |    4 +
- .../State/WatchState.swift                    |  176 +-
+ .../State/WatchState.swift                    |  184 +-
  .../TrioWatchApp.entitlements                 |    4 +
- .../Diagnostics/WatchDiagnosticsView.swift    |  944 ++++++++
- .../Views/Main/TrioMainWatchView.swift        |  128 +-
+ .../Diagnostics/WatchDiagnosticsView.swift    |  998 ++++++++
+ .../Views/Glucose/GlucoseTrendView.swift      |   45 +-
+ .../Views/Main/TrioMainWatchView.swift        |  156 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
- .../WatchGlucoseHistoryStore.swift            |  241 ++
+ .../WatchGlucoseHistoryStore.swift            |  251 ++
  .../ComplicationLogTests.swift                |  226 ++
  .../ComplicationReloadGateTests.swift         |  702 ++++++
- Trio Watch App Tests/Unit Tests.swift         | 1184 ++++++++++
+ Trio Watch App Tests/Unit Tests.swift         | 1246 ++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  184 ++
- .../TrioWatchComplication.swift               |    8 +-
+ .../TrioWatchComplication.swift               |   12 +-
  Trio Watch Shared/ComplicationLogBuffer.swift |  520 +++++
  .../GlucoseComplicationSnapshot.swift         |   96 +
  .../TrioComplicationDataStore.swift           | 2062 +++++++++++++++++
@@ -79,9 +80,9 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationFastPathPolicyTests.swift     |   53 +
  .../ComplicationTransferAgeGateTests.swift    |   52 +
  TrioTests/SleepModeProviderTests.swift        |  187 ++
- TrioTests/WatchComplicationTests.swift        |  167 ++
+ TrioTests/WatchComplicationTests.swift        |  199 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 56 files changed, 10072 insertions(+), 93 deletions(-)
+ 57 files changed, 10481 insertions(+), 117 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -118,7 +119,7 @@ Trio-Patch-Source-PatchIds:
  create mode 100644 TrioTests/WatchStatePushDedupTests.swift
 
 diff --git a/Trio Watch App Extension/App/TrioWatchApp.swift b/Trio Watch App Extension/App/TrioWatchApp.swift
-index 059a65f8a..bb8419f1d 100644
+index 059a65f8a..bcefc349a 100644
 --- a/Trio Watch App Extension/App/TrioWatchApp.swift	
 +++ b/Trio Watch App Extension/App/TrioWatchApp.swift	
 @@ -1,3 +1,4 @@
@@ -126,9 +127,31 @@ index 059a65f8a..bb8419f1d 100644
  import SwiftUI
  import UserNotifications
  import WatchKit
-@@ -7,9 +8,28 @@ import WatchKit
+@@ -6,10 +7,50 @@ import WatchKit
+     @Environment(\.scenePhase) private var scenePhase
      @WKApplicationDelegateAdaptor private var delegate: TrioWatchAppDelegate
  
++    /// The HealthKit read-grant request waits this long after the app becomes active, so it does not compete with the
++    /// first screen. A new activation cancels one still pending.
++    static let deferredHealthKitDelay: TimeInterval = 10
++    @MainActor private static var deferredHealthKitWorkItem: DispatchWorkItem?
++
++    @MainActor static func scheduleDeferredHealthKitSetup(
++        after delay: TimeInterval = deferredHealthKitDelay,
++        perform: @escaping @MainActor () -> Void = { WatchHealthKitFallback.shared.requestAuthorizationIfNeededAndRegister() }
++    ) {
++        deferredHealthKitWorkItem?.cancel()
++        let work = DispatchWorkItem { MainActor.assumeIsolated { perform() } }
++        deferredHealthKitWorkItem = work
++        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
++    }
++
++    /// Drops a pending deferred setup, so the request cannot run after the app has left the foreground.
++    @MainActor static func cancelDeferredHealthKitSetup() {
++        deferredHealthKitWorkItem?.cancel()
++        deferredHealthKitWorkItem = nil
++    }
++
      init() {
 +        // The drainer and the telemetry sink come first, before the host creates the sensor's central manager: a BLE
 +        // callback must not find the sink unset, and nothing enqueued before the drainer runs is lost.
@@ -155,7 +178,7 @@ index 059a65f8a..bb8419f1d 100644
          WatchNotificationHandler.shared.configure()
          WatchLogger.shared.info(.lifecycle, "App launched")
  
-@@ -18,6 +38,7 @@ import WatchKit
+@@ -18,6 +59,7 @@ import WatchKit
          // Clear the stale flag now, before `.active` sets it for this run, so a background-only run can't re-report it
          WatchErrorReporter.markEnteredBackgroundOrInactiveImmediately()
          Task { await WatchErrorReporter.shared.startup(previousRunWasForeground: previousRunWasForeground) }
@@ -163,7 +186,7 @@ index 059a65f8a..bb8419f1d 100644
      }
  
      var body: some Scene {
-@@ -26,21 +47,33 @@ import WatchKit
+@@ -26,22 +68,36 @@ import WatchKit
          }
          .onChange(of: scenePhase) { _, newScenePhase in
              WatchState.shared.setAppActive(newScenePhase == .active)
@@ -178,6 +201,7 @@ index 059a65f8a..bb8419f1d 100644
              }
              if newScenePhase == .background || newScenePhase == .inactive {
                  WatchErrorReporter.markEnteredBackgroundOrInactiveImmediately()
++                TrioWatchApp.cancelDeferredHealthKitSetup()
 +                // TRIO-126: watchOS draws the face as the app closes; the store requests once more if the Bobble never ran since the open request, and at most once per session
 +                TrioComplicationDataStore.shared.requestCloseRefresh(caller: "close_refresh")
              }
@@ -195,8 +219,10 @@ index 059a65f8a..bb8419f1d 100644
 +                // TRIO-126: bring the Bobble up to date at once; the store makes it once per foreground session
 +                TrioComplicationDataStore.shared.requestOpenRefresh(caller: "open_refresh")
                  WatchState.shared.refreshIfNeeded()
++                Self.scheduleDeferredHealthKitSetup()
              }
          }
+     }
 diff --git a/Trio Watch App Extension/App/TrioWatchAppDelegate.swift b/Trio Watch App Extension/App/TrioWatchAppDelegate.swift
 index 887eef11e..b2954d16c 100644
 --- a/Trio Watch App Extension/App/TrioWatchAppDelegate.swift	
@@ -355,7 +381,7 @@ index c78e77eae..e85f7ad3b 100644
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
-index 68545fca2..a0af0231d 100644
+index 68545fca2..046008ea2 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
 +++ b/Trio Watch App Extension/ComplicationViews.swift	
 @@ -6,6 +6,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
@@ -520,7 +546,33 @@ index 68545fca2..a0af0231d 100644
      var loopFreshness: ComplicationState.LoopFreshness {
          displayedState.loopFreshness(at: referenceDate)
      }
-@@ -270,6 +366,8 @@ struct ComplicationCircularContent: View {
+@@ -199,8 +295,24 @@ struct ComplicationModel {
+         isStale ? ageText : displayedState.plainText(for: displayedState.secondaryValue, withArrow: trendArrow.isEmpty)
+     }
+ 
++    /// The corner label. With the delta chosen it is "<delta> • <age>" (age as NOW / Nm / Nh / Nd); the other values
++    /// are unchanged.
+     var cornerText: String {
+-        isStale ? ageText : displayedState.labelledText(for: displayedState.cornerValue, withArrow: trendArrow.isEmpty)
++        if isStale { return ageText }
++        let text = displayedState.labelledText(for: displayedState.cornerValue, withArrow: trendArrow.isEmpty)
++        guard displayedState.cornerValue == .delta, !isPlaceholder,
++              displayedState.delta != ComplicationState.missingValue, !displayedState.delta.isEmpty
++        else { return text }
++        return "\(text) • \(Self.bobbleAge(from: displayedState.date, at: referenceDate))"
++    }
++
++    /// Timeline entry dates from `now`: every minute for the first 30 minutes (the corner label's age ticks each
++    /// minute), then every `step` to `span`. Timeline entries only; they cost no reload budget.
++    static func timelineGridDates(from now: Date, span: TimeInterval, step: TimeInterval) -> [Date] {
++        let minuteSpan: TimeInterval = 30 * 60
++        let perMinute = Array(stride(from: 0, through: minuteSpan, by: 60))
++        let perStep = Array(stride(from: minuteSpan + step, through: span, by: step))
++        return (perMinute + perStep).map { now.addingTimeInterval($0) }
+     }
+ 
+     var gaugeValue: Double {
+@@ -270,6 +382,8 @@ struct ComplicationCircularContent: View {
                  iob
              case .loop:
                  loop
@@ -529,7 +581,7 @@ index 68545fca2..a0af0231d 100644
              }
          }
          .fontDesign(.rounded)
-@@ -318,6 +416,45 @@ struct ComplicationCircularContent: View {
+@@ -318,6 +432,45 @@ struct ComplicationCircularContent: View {
      }
  }
  
@@ -575,7 +627,7 @@ index 68545fca2..a0af0231d 100644
  struct ComplicationCornerMain: View {
      let model: ComplicationModel
  
-@@ -336,7 +473,8 @@ struct ComplicationCornerMain: View {
+@@ -336,7 +489,8 @@ struct ComplicationCornerMain: View {
              case .gauge:
                  Text(model.cornerMainText).foregroundStyle(model.glucoseTextColor)
              case .chart,
@@ -585,7 +637,7 @@ index 68545fca2..a0af0231d 100644
                  model.glucoseWithArrowText
              }
          }
-@@ -369,7 +507,8 @@ struct ComplicationCornerLabel: View {
+@@ -369,7 +523,8 @@ struct ComplicationCornerLabel: View {
                      : "COB \(model.cobText) · \(model.glucoseText)"
              )
          case .chart,
@@ -595,7 +647,7 @@ index 68545fca2..a0af0231d 100644
              Text(model.cornerText)
          case .loop:
              Text("Loop \(model.loopTimeText)")
-@@ -383,7 +522,8 @@ struct ComplicationRectangularContent: View {
+@@ -383,7 +538,8 @@ struct ComplicationRectangularContent: View {
      var body: some View {
          Group {
              switch model.kind {
@@ -605,7 +657,7 @@ index 68545fca2..a0af0231d 100644
                  glucose
              case .gauge:
                  gauge
-@@ -531,6 +671,7 @@ struct ComplicationInlineContent: View {
+@@ -531,6 +687,7 @@ struct ComplicationInlineContent: View {
          case .chart,
               .gauge,
               .glucose,
@@ -614,12 +666,14 @@ index 68545fca2..a0af0231d 100644
              return model.isStale
                  ? "\(model.glucoseText) · \(model.ageText) ago"
 diff --git a/Trio Watch App Extension/Devices/WatchCGMHost.swift b/Trio Watch App Extension/Devices/WatchCGMHost.swift
-index c47e36b98..efdb4bae7 100644
+index c47e36b98..81ebc04e5 100644
 --- a/Trio Watch App Extension/Devices/WatchCGMHost.swift	
 +++ b/Trio Watch App Extension/Devices/WatchCGMHost.swift	
-@@ -192,7 +192,9 @@ extension WatchCGMHost: CGMManagerDelegate {
+@@ -191,8 +191,11 @@ extension WatchCGMHost: CGMManagerDelegate {
+                 let readings = Self.readings(from: samples)
                  guard !readings.isEmpty else { return }
                  WatchLogger.shared.info(.data, "Direct reading: \(readings.count) sample(s)")
++                TrioComplicationDataStore.shared.setLastDataReceivedAt(Date())
                  updateStatus()
 +                WatchReadingIngest.recordOwnHistory(samples)
                  WatchState.shared.applyOwnReadings(readings)
@@ -629,12 +683,13 @@ index c47e36b98..efdb4bae7 100644
              case .unreliableData:
 diff --git a/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
 new file mode 100644
-index 000000000..d64a73ea8
+index 000000000..73eb3d99c
 --- /dev/null
 +++ b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift	
-@@ -0,0 +1,596 @@
+@@ -0,0 +1,711 @@
 +import Foundation
 +import HealthKit
++import WatchKit
 +
 +/// A glucose reading the watch got from HealthKit rather than from its own sensor link or the phone.
 +struct WatchHealthKitReading: Equatable {
@@ -666,6 +721,12 @@ index 000000000..d64a73ea8
 +    private var store: HKHealthStore?
 +    private var glucoseObserverQuery: HKObserverQuery?
 +    private var hasInitializedSetupInProcess = false
++    /// A deferred-path status check or authorization request has not completed yet.
++    private var isAuthorizationRequestInFlight = false
++    /// `enableBackgroundDelivery` succeeded in this process.
++    private var hasEnabledBackgroundDeliveryInProcess = false
++    /// The deferred foreground path retries a failed `enableBackgroundDelivery` once per process.
++    private var hasRetriedBackgroundDeliveryInProcess = false
 +
 +    private init() {}
 +
@@ -705,13 +766,106 @@ index 000000000..d64a73ea8
 +        }
 +    }
 +
++    /// Foreground-gated counterpart of `registerAtLaunchIfAuthorized`, called 10 s after the app becomes active. Unlike
++    /// the launch path it asks for the read grant when it was never decided, then registers in the same session. When
++    /// setup already ran it only retries background delivery, once per process, if that has not succeeded yet.
++    func requestAuthorizationIfNeededAndRegister() {
++        let path = "deferred_foreground"
++        if WatchForkSwitch.healthKitFallback.isDisabled {
++            WatchLogger.shared.log("event=healthkit_fallback_switch_off path=\(path)")
++            return
++        }
++        guard !hasInitializedSetupInProcess else {
++            retryBackgroundDeliveryIfNeeded(path: path)
++            return
++        }
++        guard HKHealthStore.isHealthDataAvailable() else {
++            logRegistration(path: path, outcome: "skipped_unavailable")
++            return
++        }
++        guard let bgType = HKQuantityType.quantityType(forIdentifier: .bloodGlucose) else {
++            logRegistration(path: path, outcome: "skipped_no_type")
++            return
++        }
++
++        guard !isAuthorizationRequestInFlight else {
++            logRegistration(path: path, outcome: "skipped_in_flight")
++            return
++        }
++        isAuthorizationRequestInFlight = true
++
++        let store = HKHealthStore()
++        store.getRequestStatusForAuthorization(toShare: [], read: Set([bgType])) { [weak self] status, error in
++            DispatchQueue.main.async {
++                MainActor.assumeIsolated {
++                    self?.handleAuthorizationStatus(
++                        status,
++                        error: error,
++                        store: store,
++                        sampleType: bgType,
++                        path: path,
++                        requestIfNeeded: true
++                    )
++                }
++            }
++        }
++    }
++
++    private func retryBackgroundDeliveryIfNeeded(path: String) {
++        guard !hasEnabledBackgroundDeliveryInProcess, !hasRetriedBackgroundDeliveryInProcess else {
++            logRegistration(path: path, outcome: "skipped_duplicate")
++            return
++        }
++        guard let store, let bgType = HKQuantityType.quantityType(forIdentifier: .bloodGlucose) else {
++            logRegistration(path: path, outcome: "skipped_no_store")
++            return
++        }
++        hasRetriedBackgroundDeliveryInProcess = true
++        logRegistration(path: path, outcome: "background_delivery_retry")
++        enableBackgroundDelivery(store: store, sampleType: bgType, path: path)
++    }
++
++    /// Asks for the read grant (no write types), then registers whatever the user answered: a denied read is
++    /// indistinguishable from no data, so the observer is harmless either way.
++    private func requestAuthorization(store: HKHealthStore, sampleType: HKQuantityType, path: String) {
++        logRegistration(path: path, outcome: "requesting_authorization")
++        store.requestAuthorization(toShare: nil, read: Set([sampleType])) { [weak self] success, error in
++            DispatchQueue.main.async {
++                MainActor.assumeIsolated {
++                    guard let self else { return }
++                    self.isAuthorizationRequestInFlight = false
++                    if let error {
++                        self.logRegistration(
++                            path: path,
++                            outcome: "authorization_request_failed",
++                            detail: "error=\(error.localizedDescription)"
++                        )
++                        return
++                    }
++                    self.logRegistration(
++                        path: path,
++                        outcome: "authorization_request_completed",
++                        detail: "success=\(success)"
++                    )
++                    self.finishObserverRegistration(store: store, sampleType: sampleType, path: path)
++                }
++            }
++        }
++    }
++
 +    private func handleAuthorizationStatus(
 +        _ status: HKAuthorizationRequestStatus,
 +        error: Error?,
 +        store: HKHealthStore,
 +        sampleType: HKQuantityType,
-+        path: String
++        path: String,
++        requestIfNeeded: Bool = false
 +    ) {
++        // Only the deferred path marks a request in flight; it stays marked while `requestAuthorization` runs
++        var handsOverToRequest = false
++        defer {
++            if requestIfNeeded, !handsOverToRequest { isAuthorizationRequestInFlight = false }
++        }
 +        guard !hasInitializedSetupInProcess else {
 +            logRegistration(path: path, outcome: "skipped_duplicate")
 +            return
@@ -728,7 +882,17 @@ index 000000000..d64a73ea8
 +        case .unnecessary:
 +            finishObserverRegistration(store: store, sampleType: sampleType, path: path)
 +        case .shouldRequest:
-+            logRegistration(path: path, outcome: "skipped_auth_not_determined")
++            if requestIfNeeded {
++                // The status check may complete after the app left the foreground; the next activation retries
++                guard WKApplication.shared().applicationState == .active else {
++                    logRegistration(path: path, outcome: "skipped_not_foreground")
++                    return
++                }
++                handsOverToRequest = true
++                requestAuthorization(store: store, sampleType: sampleType, path: path)
++            } else {
++                logRegistration(path: path, outcome: "skipped_auth_not_determined")
++            }
 +        case .unknown:
 +            logRegistration(path: path, outcome: "skipped_auth_status_unknown")
 +        @unknown default:
@@ -768,7 +932,12 @@ index 000000000..d64a73ea8
 +
 +    private func enableBackgroundDelivery(store: HKHealthStore, sampleType: HKQuantityType, path: String) {
 +        let launchContext = launchContext
-+        store.enableBackgroundDelivery(for: sampleType, frequency: .immediate) { success, error in
++        store.enableBackgroundDelivery(for: sampleType, frequency: .immediate) { [weak self] success, error in
++            if error == nil, success {
++                DispatchQueue.main.async {
++                    MainActor.assumeIsolated { self?.hasEnabledBackgroundDeliveryInProcess = true }
++                }
++            }
 +            let outcome: String
 +            var detail = ""
 +            if let error {
@@ -1330,10 +1499,10 @@ index 000000000..b5759e437
 +}
 diff --git a/Trio Watch App Extension/Devices/WatchReadingIngest.swift b/Trio Watch App Extension/Devices/WatchReadingIngest.swift
 new file mode 100644
-index 000000000..ad65422bb
+index 000000000..7ba3d03e7
 --- /dev/null
 +++ b/Trio Watch App Extension/Devices/WatchReadingIngest.swift	
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,216 @@
 +import Foundation
 +import G7SensorKit
 +import LoopKit
@@ -1515,6 +1684,39 @@ index 000000000..ad65422bb
 +            defaults.removeObject(forKey: key)
 +        }
 +        sharedDefaults?.removeObject(forKey: GlucoseComplicationSnapshot.lastLoopDateKey)
++        removeLegacyLogFiles()
++    }
++
++    /// `Documents/logs/watch_log_*.txt` came from the old file logger; the queued-file ring replaced it and nothing
++    /// writes those names any more (`watch_log_daily.txt` included), so every match is a leftover. Once per launch.
++    private static var removedLegacyLogFiles = false
++
++    @discardableResult
++    static func removeLegacyLogFiles(fileManager: FileManager = .default, logsDirectory: URL? = nil) -> (files: Int, bytes: UInt64) {
++        if logsDirectory == nil {
++            guard !removedLegacyLogFiles else { return (0, 0) }
++            removedLegacyLogFiles = true
++        }
++        guard let directory = logsDirectory
++            ?? fileManager.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("logs", isDirectory: true),
++            let urls = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])
++        else { return (0, 0) }
++        var files = 0
++        var bytes: UInt64 = 0
++        for url in urls where url.lastPathComponent.hasPrefix("watch_log_") && url.lastPathComponent.hasSuffix(".txt") {
++            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
++            do {
++                try fileManager.removeItem(at: url)
++                files += 1
++                bytes += UInt64(size)
++            } catch {
++                WatchLogger.shared.warning(.data, "event=legacy_log_delete_failed file=\(url.lastPathComponent) error=\(error.localizedDescription)")
++            }
++        }
++        if files > 0 {
++            WatchLogger.shared.info(.data, "event=legacy_watch_logs_removed files=\(files) bytes=\(bytes)")
++        }
++        return (files, bytes)
 +    }
 +}
 diff --git a/Trio Watch App Extension/Helper/ComplicationLogForwarder.swift b/Trio Watch App Extension/Helper/ComplicationLogForwarder.swift
@@ -2290,7 +2492,7 @@ index 2e5c1cf99..023593387 100644
  </dict>
  </plist>
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index 557a3b3b2..2a8dd5d24 100644
+index 557a3b3b2..c4dbd541e 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
 @@ -145,6 +145,16 @@ import WidgetKit
@@ -2329,7 +2531,15 @@ index 557a3b3b2..2a8dd5d24 100644
      /// The watch's own newest reading is shown while it is this fresh: one 5-minute cycle and 30 s of slack. After
      /// that, the phone's readings, if they are newer.
      static let ownReadingFreshFor: TimeInterval = 5 * 60 + 30
-@@ -482,11 +501,22 @@ import WidgetKit
+@@ -470,6 +489,7 @@ import WidgetKit
+         }
+ 
+         lastAcceptedStateDate = date
++        TrioComplicationDataStore.shared.setLastDataReceivedAt(Date())
+         scheduleUIUpdate(with: payload)
+         return true
+     }
+@@ -482,11 +502,22 @@ import WidgetKit
          else { return }
  
          WatchLogger.shared.debug(.data, "Glucose readings taken over from a stale watch state")
@@ -2354,7 +2564,7 @@ index 557a3b3b2..2a8dd5d24 100644
      /// The phone's readings, oldest first.
      private static func glucoseValues(from payload: [String: Any]) -> [(date: Date, glucose: Double, color: Color)]? {
          guard let glucoseData = payload[WatchMessageKeys.glucoseValues] as? [[String: Any]] else { return nil }
-@@ -529,7 +559,7 @@ import WidgetKit
+@@ -529,7 +560,7 @@ import WidgetKit
              WatchLogger.shared.debug(.connectivity, "Phone reachable: \(isReachable)")
          }
  
@@ -2363,7 +2573,7 @@ index 557a3b3b2..2a8dd5d24 100644
              forceConditionalWatchStateUpdate()
          }
      }
-@@ -564,6 +594,7 @@ import WidgetKit
+@@ -564,6 +595,7 @@ import WidgetKit
  
      private func syncWithPhone() {
          guard syncTimeout == nil, requestWatchStateUpdate() else { return }
@@ -2371,7 +2581,7 @@ index 557a3b3b2..2a8dd5d24 100644
  
          showSyncingAnimation = true
          let timeout = DispatchWorkItem { [self] in
-@@ -667,6 +698,10 @@ import WidgetKit
+@@ -667,6 +699,10 @@ import WidgetKit
  
      /// Applies a pending state before suspension.
      func setAppActive(_ isActive: Bool) {
@@ -2382,7 +2592,7 @@ index 557a3b3b2..2a8dd5d24 100644
          isAppActive = isActive
          guard !isActive, finalizeWorkItem != nil else { return }
          finalizeWorkItem?.cancel()
-@@ -703,6 +738,7 @@ import WidgetKit
+@@ -703,6 +739,7 @@ import WidgetKit
      private func processRawDataForWatchState(_ message: [String: Any]) {
          if let timestamp = message[WatchMessageKeys.date] as? TimeInterval {
              lastWatchStateUpdate = timestamp
@@ -2390,7 +2600,7 @@ index 557a3b3b2..2a8dd5d24 100644
          }
  
          if let currentGlucose = message[WatchMessageKeys.currentGlucose] as? String {
-@@ -743,8 +779,7 @@ import WidgetKit
+@@ -743,8 +780,7 @@ import WidgetKit
  
          if let glucoseValues = Self.glucoseValues(from: message) {
              self.glucoseValues = glucoseValues
@@ -2400,7 +2610,7 @@ index 557a3b3b2..2a8dd5d24 100644
          }
  
          if let minYAxisValue = message[WatchMessageKeys.minYAxisValue] {
-@@ -834,6 +869,14 @@ import WidgetKit
+@@ -834,6 +870,14 @@ import WidgetKit
              complicationRingStops = stops.compactMap(ComplicationRingStop.init(payload:))
          }
  
@@ -2415,7 +2625,7 @@ index 557a3b3b2..2a8dd5d24 100644
          if let low = (message[WatchMessageKeys.lowGlucoseLimit] as? NSNumber)?.doubleValue {
              lowGlucoseLimit = low
          }
-@@ -913,31 +956,48 @@ import WidgetKit
+@@ -913,31 +957,48 @@ import WidgetKit
      }
  
      /// Picks the reading shown again, as time passes: called when the watch app comes to the front.
@@ -2472,7 +2682,7 @@ index 557a3b3b2..2a8dd5d24 100644
          // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
          let ownDates = own.map(\.0.dateString)
          let phoneOnly = phoneGlucoseValues.filter { phone in
-@@ -956,8 +1016,52 @@ import WidgetKit
+@@ -956,8 +1017,57 @@ import WidgetKit
          }
      }
  
@@ -2483,6 +2693,7 @@ index 557a3b3b2..2a8dd5d24 100644
 +        if let held = healthKitReading,
 +           reading.date < held.date || (reading.date == held.date && reading.mgDl == held.mgDl) { return }
 +        healthKitReading = reading
++        TrioComplicationDataStore.shared.setLastDataReceivedAt(Date())
 +        applyOwnOverlay()
 +    }
 +
@@ -2501,6 +2712,10 @@ index 557a3b3b2..2a8dd5d24 100644
 +    func setHealthKitFallbackDisabled(_ disabled: Bool) {
 +        WatchForkSwitch.healthKitFallback.setDisabled(disabled)
 +        refreshShownReading()
++        // turned back on: register now rather than at the next launch
++        if !disabled {
++            WatchHealthKitFallback.shared.requestAuthorizationIfNeededAndRegister()
++        }
 +    }
 +
 +    private func showHealthKitReading(_ reading: WatchHealthKitReading) {
@@ -2526,7 +2741,7 @@ index 557a3b3b2..2a8dd5d24 100644
          glucoseValues = phoneGlucoseValues
          currentGlucose = phoneBubble.currentGlucose
          currentGlucoseColorString = phoneBubble.colorString
-@@ -965,12 +1069,18 @@ import WidgetKit
+@@ -965,12 +1075,18 @@ import WidgetKit
          delta = phoneBubble.delta
      }
  
@@ -2548,7 +2763,7 @@ index 557a3b3b2..2a8dd5d24 100644
          let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
          guard delay > 0 else { return }
          let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
-@@ -1069,21 +1179,40 @@ extension WatchState {
+@@ -1069,21 +1185,40 @@ extension WatchState {
      }
  
      /// The reading the glucose bubble shows, whichever source it is from.
@@ -2592,15 +2807,16 @@ index 557a3b3b2..2a8dd5d24 100644
              let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
              WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
          } catch {
-@@ -1123,8 +1252,11 @@ extension WatchState {
+@@ -1123,8 +1258,11 @@ extension WatchState {
          return low < high ? low ... high : nil
      }
  
+-    private func reloadInstalledComplications() {
+-        complicationReloader.reload(Set(ComplicationKind.allCases.map(\.widgetKind)))
 +    /// The widget kinds upstream's reloader owns. The Glucose Bobble is reloaded by `TrioComplicationDataStore` (its gates live there).
 +    static let upstreamReloadedWidgetKinds = Set(ComplicationKind.allCases.filter { $0 != .glucoseBobble }.map(\.widgetKind))
 +
-     private func reloadInstalledComplications() {
--        complicationReloader.reload(Set(ComplicationKind.allCases.map(\.widgetKind)))
++    func reloadInstalledComplications() {
 +        complicationReloader.reload(Self.upstreamReloadedWidgetKinds)
      }
  
@@ -2622,10 +2838,10 @@ index 1f5229716..d067f55ad 100644
  		<string>$(APP_GROUP_ID)</string>
 diff --git a/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift
 new file mode 100644
-index 000000000..49cdd1447
+index 000000000..0a9cc7b1d
 --- /dev/null
 +++ b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift	
-@@ -0,0 +1,944 @@
+@@ -0,0 +1,998 @@
 +import G7SensorKit
 +import SwiftUI
 +import WatchKit
@@ -2636,8 +2852,8 @@ index 000000000..49cdd1447
 +    @State private var confirmationMessage = ""
 +    @State private var confirmationClearWorkItem: DispatchWorkItem? // coalesce overlapping clears
 +
-+    @State private var watchLogCount: Int = 0
-+    @State private var watchLogBytes: UInt64 = 0
++    @State private var ringPending: Int = 0
++    @State private var ringBytes: UInt64 = 0
 +    @State private var drainCount: Int = 0
 +    @State private var drainBytes: UInt64 = 0
 +    @State private var isLoadingLogFiles: Bool = false
@@ -2955,7 +3171,7 @@ index 000000000..49cdd1447
 +            HStack {
 +                Text("Watch Logs:")
 +                Spacer()
-+                Text("\(watchLogCount) files, \(formatBytes(watchLogBytes))")
++                Text("\(ringPending) pending · \(formatBytes(ringBytes))")
 +                    .foregroundColor(.secondary)
 +            }
 +            HStack {
@@ -2976,11 +3192,11 @@ index 000000000..49cdd1447
 +
 +    @ViewBuilder
 +    private var uploadStatusView: some View {
-+        if watchLogCount > 0 || drainCount > 0 {
-+            // Slow phase: files not yet transferred/deleted
++        if !WatchLogBacklog.isClean(pendingEntries: ringPending, drainFiles: drainCount) {
++            // entries the phone has not acknowledged, or drain files not yet forwarded
 +            HStack(spacing: 4) {
 +                Circle().fill(Color.orange).frame(width: 8, height: 8)
-+                Text("\(watchLogCount)L · \(drainCount)D queued")
++                Text("\(ringPending) pending · \(drainCount) drain files")
 +                    .foregroundColor(.orange)
 +                    .lineLimit(1)
 +                    .minimumScaleFactor(0.6)
@@ -3004,27 +3220,20 @@ index 000000000..49cdd1447
 +            // isLoadingLogFiles always cleared via MainActor.run at end;
 +            // no early returns inside Task body so this path is always reached.
 +            let fileManager = FileManager.default
-+            var wlCount = 0
-+            var wlBytes: UInt64 = 0
 +            var dcCount = 0
 +            var dcBytes: UInt64 = 0
 +
-+            let logDir = fileManager.urls(
-+                for: .documentDirectory, in: .userDomainMask
-+            ).first?.appendingPathComponent("logs", isDirectory: true)
-+
-+            if let logDir, let files = try? fileManager.contentsOfDirectory(
-+                at: logDir, includingPropertiesForKeys: [.fileSizeKey]
++            let defaults = UserDefaults.standard
++            let pending = WatchLogBacklog.pendingEntries(
++                nextSeq: (defaults.object(forKey: "WatchLogRing.nextSeq") as? NSNumber)?.uint64Value ?? 1,
++                ackedSeq: (defaults.object(forKey: "WatchLogRing.ackedSeq") as? NSNumber)?.uint64Value ?? 0
++            )
++            var ringTotal: UInt64 = 0
++            if let ringFiles = try? fileManager.contentsOfDirectory(
++                at: WatchLogRing.defaultDirectory, includingPropertiesForKeys: [.fileSizeKey]
 +            ) {
-+                for file in files
-+                    where file.lastPathComponent.hasPrefix("watch_log_")
-+                    && file.lastPathComponent.hasSuffix(".txt")
-+                    && file.lastPathComponent != "watch_log_daily.txt" {
-+                    wlCount += 1
-+                    if let attrs = try? fileManager.attributesOfItem(atPath: file.path),
-+                       let size = attrs[.size] as? UInt64 {
-+                        wlBytes += size
-+                    }
++                for file in ringFiles {
++                    ringTotal += UInt64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
 +                }
 +            }
 +
@@ -3046,8 +3255,8 @@ index 000000000..49cdd1447
 +            }
 +
 +            await MainActor.run {
-+                watchLogCount = wlCount
-+                watchLogBytes = wlBytes
++                ringPending = pending
++                ringBytes = ringTotal
 +                drainCount = dcCount
 +                drainBytes = dcBytes
 +                isLoadingLogFiles = false
@@ -3080,6 +3289,7 @@ index 000000000..49cdd1447
 +                WatchLogger.shared.log("🔧 Debug: Force Reload tapped")
 +                // scheduleRetry: false — debug view one-shot; no retry needed.
 +                dataStore.forceReload(scheduleRetry: false)
++                WatchState.shared.reloadInstalledComplications()
 +                triggerConfirmation(message: "✅ Reload triggered!")
 +                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 +                    loadSnapshot()
@@ -3096,8 +3306,8 @@ index 000000000..49cdd1447
 +
 +            Button {
 +                WatchLogger.shared.log("🔧 Debug: Request Fresh Data tapped")
-+                WatchState.shared.requestWatchStateUpdate()
-+                triggerConfirmation(message: "📡 Requesting...")
++                let sent = WatchState.shared.requestWatchStateUpdate()
++                triggerConfirmation(message: sent ? "📡 Requesting…" : "📵 Phone unreachable")
 +            } label: {
 +                HStack {
 +                    Image(systemName: "iphone.radiowaves.left.and.right")
@@ -3112,7 +3322,8 @@ index 000000000..49cdd1447
 +
 +    private func flushWatchLogs() {
 +        WatchLogger.shared.log("⌚️ DEBUG manual flush requested", force: true)
-+        ComplicationLogForwarder.shared.drain()
++        // the drained complication lines land in the ring after the drain, so ship once more in the same tap
++        ComplicationLogForwarder.shared.drain(completion: { WatchLogger.shared.shipNow() })
 +        triggerConfirmation(message: "📤 Logs flushed")
 +    }
 +
@@ -3286,6 +3497,14 @@ index 000000000..49cdd1447
 +    var body: some View {
 +        VStack(alignment: .leading, spacing: 4) {
 +            HStack {
++                Text("G7 acquisition:")
++                Spacer()
++                Text(G7BackgroundHints.isWatchAcquisitionArmEnabled ? "upstream" : "stock")
++                    .foregroundColor(.secondary)
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.6)
++            }
++            HStack {
 +                Text("Last connect:")
 +                Spacer()
 +                Text(formatG7Time(manager?.lastConnect))
@@ -3303,7 +3522,7 @@ index 000000000..49cdd1447
 +            HStack {
 +                Text("Last BLE EGV:")
 +                Spacer()
-+                Text(formatG7Time(manager?.latestReadingTimestamp))
++                Text(lastBleEGVText)
 +                    .lineLimit(1)
 +                    .minimumScaleFactor(0.6)
 +            }
@@ -3319,23 +3538,23 @@ index 000000000..49cdd1447
 +            HStack {
 +                Text("Status:")
 +                Spacer()
-+                Text(host.sensorStateText ?? "—")
++                Text(host.sensorStateText ?? lifecycleText)
 +                    .lineLimit(1)
 +                    .minimumScaleFactor(0.6)
 +            }
 +            HStack {
 +                Text("Reading directly:")
 +                Spacer()
-+                Text(host.isReadingDirectly ? "yes" : "no")
-+                    .foregroundColor(host.isReadingDirectly ? .green : .secondary)
++                Text(isReadingDirectlyNow ? "yes" : "no")
++                    .foregroundColor(isReadingDirectlyNow ? .green : .secondary)
 +                    .lineLimit(1)
 +                    .minimumScaleFactor(0.6)
 +            }
 +            HStack {
 +                Text("Sensor link:")
 +                Spacer()
-+                Text(host.isTalkingToSensor ? "up" : "down")
-+                    .foregroundColor(host.isTalkingToSensor ? .green : .secondary)
++                Text(sensorLinkIsUp ? "up" : "down")
++                    .foregroundColor(sensorLinkIsUp ? .green : .secondary)
 +                    .lineLimit(1)
 +                    .minimumScaleFactor(0.6)
 +            }
@@ -3417,6 +3636,44 @@ index 000000000..49cdd1447
 +        .font(.caption)
 +    }
 +
++    /// "HH:mm:ss · 123", the value in the user's unit; "—" when the manager has no reading.
++    private var lastBleEGVText: String {
++        guard let manager, let date = manager.latestReadingTimestamp, date != .distantPast else { return "—" }
++        var text = formatG7Time(date)
++        if let mgDl = manager.latestReading?.glucose {
++            let range = WatchState.shared.glucoseRange
++            text += " · " + Decimal(Int(mgDl)).formatted(for: range.isMmol ? .mmolL : .mgdL)
++        }
++        return text
++    }
++
++    /// The manager's lifecycle, for when it has no state text of its own (the ordinary case).
++    private var lifecycleText: String {
++        guard let manager else { return "—" }
++        switch manager.lifecycleState {
++        case .ok: return "OK"
++        case .searching: return "searching"
++        case .unpaired: return "unpaired"
++        case .connecting: return "connecting"
++        case .warmup: return "warmup"
++        case .gracePeriod: return "grace period"
++        case .failed: return "failed"
++        case .expired: return "expired"
++        @unknown default: return "OK"
++        }
++    }
++
++    /// A fresh reading of the watch's own is what is shown now; a manager merely existing says nothing about readings.
++    private var isReadingDirectlyNow: Bool {
++        WatchState.shared.shownSource == .own
++    }
++
++    /// The host learns of the link from log lines, so it reads down after a relaunch until the next connect; the BLE
++    /// snapshot (peripheral state 2 = connected) covers that gap.
++    private var sensorLinkIsUp: Bool {
++        host.isTalkingToSensor || diag?.activePeripheralStateRaw == 2
++    }
++
 +    private var liveSourceText: String {
 +        switch WatchState.shared.shownSource {
 +        case .own: return "BLE"
@@ -3489,7 +3746,7 @@ index 000000000..49cdd1447
 +
 +    /// Minutes since the watch's own newest reading; -1 when it has none yet.
 +    private var minutesSinceEGV: Int {
-+        guard let date = WatchState.shared.ownNewestReadingDate else { return -1 }
++        guard let date = manager?.latestReadingTimestamp, date != .distantPast else { return -1 }
 +        return max(0, Int(now.timeIntervalSince(date)) / 60)
 +    }
 +
@@ -3570,10 +3827,104 @@ index 000000000..49cdd1447
 +        WatchDiagnosticsView()
 +    }
 +}
++
++/// The watch log ring's backlog, from the two sequence counters the ring keeps in `UserDefaults`.
++enum WatchLogBacklog {
++    /// Entries appended but not yet acknowledged by the phone: `nextSeq - 1 - ackedSeq`, never negative.
++    static func pendingEntries(nextSeq: UInt64, ackedSeq: UInt64) -> Int {
++        let lastSeq = nextSeq > 0 ? nextSeq - 1 : 0
++        return lastSeq > ackedSeq ? Int(clamping: lastSeq - ackedSeq) : 0
++    }
++
++    static func isClean(pendingEntries: Int, drainFiles: Int) -> Bool {
++        pendingEntries == 0 && drainFiles == 0
++    }
++}
+diff --git a/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift b/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift
+index f1ab4c546..cb3b429d1 100644
+--- a/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift	
++++ b/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift	
+@@ -152,14 +152,17 @@ struct GlucoseTrendView: View {
+             if isReadingDirectly {
+                 directReadingStatus
+             } else {
+-                Text(
++                (Text(
+                     isWatchStateDated ?
+                         String(localized: "STALE DATA", comment: "Information displayed when watch app data outdated or stale.") :
+                         state
+                         .lastLoopTime ?? "--"
+-                )
+-                .font(.system(size: minutesAgoFontSize))
+-                .fontWidth(isWatchStateDated ? .expanded : .standard)
++                ) + sourceSuffix)
++                    .font(.system(size: minutesAgoFontSize))
++                    .fontWidth(isWatchStateDated ? .expanded : .standard)
++                    .multilineTextAlignment(.center)
++                    .lineLimit(2)
++                    .minimumScaleFactor(0.55)
+             }
+ 
+             Spacer()
+@@ -178,13 +181,43 @@ struct GlucoseTrendView: View {
+                     .fontWidth(.expanded)
+             } else if let readingDate = state.glucoseValues.last?.date {
+                 let readingMinutes = max(0, Int(now.timeIntervalSince(readingDate) / 60))
+-                Text(String(localized: "\(readingMinutes) min", comment: "Watch: age of the shown glucose reading")) + ageSuffix
++                Text(String(localized: "\(readingMinutes) min", comment: "Watch: age of the shown glucose reading")) + ageSuffix +
++                    sourceSuffix
+             }
+         }
+         .font(.system(size: minutesAgoFontSize))
+         .multilineTextAlignment(.center)
+         .lineLimit(2)
+-        .minimumScaleFactor(0.8)
++        .minimumScaleFactor(0.55)
++    }
++
++    /// Where the shown reading comes from, then how the watch's own link is doing: " · BLE · N today" (N = the watch's
++    /// own readings since midnight, left out at 0), " · Phone" or " · HealthKit"; then " · stalled" (yellow) or
++    /// " · no direct" (red) from the link-stall tier.
++    private var sourceSuffix: Text {
++        let separator = Text(verbatim: " · ").foregroundStyle(.secondary)
++        var suffix: Text
++        switch state.shownSource {
++        case .own:
++            let count = WatchGlucoseHistoryStore.shared.bleReadingsSinceMidnight(now: now)
++            suffix = separator + Text(verbatim: "BLE")
++            if count > 0 {
++                suffix = suffix + separator + Text(String(localized: "\(count) today", comment: "Watch: the watch's own readings since midnight"))
++            }
++        case .phone:
++            suffix = separator + Text(verbatim: "Phone")
++        case .healthKit:
++            suffix = separator + Text(verbatim: "HealthKit")
++        }
++        switch WatchLinkStall.shared.tier {
++        case .stalled:
++            suffix = suffix + separator + Text(verbatim: "stalled").foregroundStyle(.yellow)
++        case .unavailable:
++            suffix = suffix + separator + Text(verbatim: "no direct").foregroundStyle(Color.loopRed)
++        case .none:
++            break
++        }
++        return suffix
+     }
+ 
+     /// The warmup's minutes left while it counts down, else the sensor's state text.
 diff --git a/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift b/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift
-index 2d02087f2..29b9ed8e2 100644
+index 2d02087f2..eaf3f8d5a 100644
 --- a/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift	
 +++ b/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift	
+@@ -7,7 +7,7 @@ struct TrioMainWatchView: View {
+     @State private var state = WatchState.shared
+ 
+     // misc
+-    @State private var currentPage: Int = 0
++    @State private var currentPage: Int = 2
+     @State private var rotationDegrees: Double = 0.0
+     @State private var showingTempTargetSheet = false
+ 
 @@ -66,6 +66,20 @@ struct TrioMainWatchView: View {
          return session.activationState != .activated
      }
@@ -3595,7 +3946,24 @@ index 2d02087f2..29b9ed8e2 100644
      // Active adjustment indicator
      private func isAdjustmentActive<T>(for presets: [T], predicate: (T) -> Bool) -> Bool {
          let sortedPresets = presets.sorted { predicate($0) && !predicate($1) }
-@@ -94,6 +108,10 @@ struct TrioMainWatchView: View {
+@@ -89,11 +103,26 @@ struct TrioMainWatchView: View {
+     var body: some View {
+         NavigationStack(path: $navigationPath) {
+             TabView(selection: $currentPage) {
+-                // Page 1: Current glucose trend in "BG bobble"
++                // Page 0: Alarm snooze
++                AlarmSnoozeView(state: state)
++                    .tag(0)
++
++                // Page 1: Glucose chart
++                GlucoseChartView(
++                    state: state,
++                    glucoseValues: state.glucoseValues
++                )
++                .tag(1)
++
++                // Page 2: Current glucose trend in "BG bobble" (the page the app opens on)
+                 ZStack {
                      GlucoseTrendView(
                          state: state,
                          rotationDegrees: rotationDegrees,
@@ -3606,12 +3974,24 @@ index 2d02087f2..29b9ed8e2 100644
                          isWatchStateDated: isReadingDated,
                          sensorStateText: WatchCGMHost.shared.sensorStateText,
                          isPhoneStateDated: isPhoneStateDated,
-@@ -123,6 +141,16 @@ struct TrioMainWatchView: View {
-                 // Page 3: Alarm snooze
-                 AlarmSnoozeView(state: state)
-                     .tag(2)
-+
-+                // Page 4: Diagnostics (only constructed when visible)
+@@ -111,18 +140,17 @@ struct TrioMainWatchView: View {
+                                     7 // Font .body == 14, so half of default size for the SF Symbol image
+                             )
+                     }
+-                }.tag(0)
+-
+-                // Page 2: Glucose chart
+-                GlucoseChartView(
+-                    state: state,
+-                    glucoseValues: state.glucoseValues
+-                )
+-                .tag(1)
++                }.tag(2)
+ 
+-                // Page 3: Alarm snooze
+-                AlarmSnoozeView(state: state)
+-                    .tag(2)
++                // Page 3: Diagnostics (only constructed when visible)
 +                Group {
 +                    if currentPage == 3 {
 +                        WatchDiagnosticsView()
@@ -3623,11 +4003,13 @@ index 2d02087f2..29b9ed8e2 100644
              }
              .onAppear {
                  /// Hard reset variables when main view appears
-@@ -132,65 +160,71 @@ struct TrioMainWatchView: View {
+@@ -131,66 +159,72 @@ struct TrioMainWatchView: View {
+                 state.recommendedBolus = 0
              }
              .background(trioBackgroundColor)
-             .tabViewStyle(.verticalPage)
+-            .tabViewStyle(.verticalPage)
 -            .digitalCrownRotation($currentPage.doubleBinding(), from: 0, through: 2, by: 1)
++            .tabViewStyle(.page)
 +            .digitalCrownRotation($currentPage.doubleBinding(), from: 0, through: 3, by: 1)
              .onChange(of: state.trend) { _, newTrend in
                  withAnimation {
@@ -3944,10 +4326,10 @@ index 000000000..882035fda
 +}
 diff --git a/Trio Watch App Extension/WatchGlucoseHistoryStore.swift b/Trio Watch App Extension/WatchGlucoseHistoryStore.swift
 new file mode 100644
-index 000000000..c86914025
+index 000000000..a47b26c35
 --- /dev/null
 +++ b/Trio Watch App Extension/WatchGlucoseHistoryStore.swift	
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,251 @@
 +import Foundation
 +import SwiftUI
 +
@@ -4122,6 +4504,16 @@ index 000000000..c86914025
 +        queue.sync {
 +            pruneAndCap()
 +            return entries
++        }
++    }
++
++    /// Readings the watch's own sensor link supplied ("ble") since local midnight. Read-only. Backfilled samples are
++    /// stored as "ble" too, so they count.
++    func bleReadingsSinceMidnight(now: Date = Date(), calendar: Calendar = .current) -> Int {
++        let midnight = Int(calendar.startOfDay(for: now).timeIntervalSince1970)
++        return queue.sync {
++            pruneAndCap()
++            return entries.filter { $0.source == "ble" && $0.epochSeconds >= midnight }.count
 +        }
 +    }
 +
@@ -5130,7 +5522,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..02bf1370e 100644
+index 4c787dafb..ae12fed93 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -5168,7 +5560,7 @@ index 4c787dafb..02bf1370e 100644
      // MARK: - Bolus requests that must not be sent
  
      @Test("Zero bolus is refused on the watch", arguments: [
-@@ -289,6 +313,1166 @@ import WatchKit
+@@ -289,6 +313,1180 @@ import WatchKit
              ComplicationRingStop(location: 1, colorHex: "#A35CE6")
          ])
      }
@@ -5266,6 +5658,20 @@ index 4c787dafb..02bf1370e 100644
 +        #expect(G7ReadingIdentity(syncIdentifier: "invalid") == nil)
 +        #expect(G7ReadingIdentity(syncIdentifier: "473112 ABC123") == nil)
 +        #expect(G7ReadingIdentity(syncIdentifier: "473112 ABC123 notanumber") == nil)
++    }
++
++    @Test("Own readings since midnight count only the watch's, from today") func testBleReadingsSinceMidnight() {
++        let calendar = Calendar.current
++        let now = Date()
++        let midnight = Int(calendar.startOfDay(for: now).timeIntervalSince1970)
++        let nowEpoch = Int(now.timeIntervalSince1970)
++        let store = WatchGlucoseHistoryStore(fileURL: temporaryFileURL())
++        store.insert([
++            StoredGlucoseReading(epochSeconds: midnight - 600, glucoseMgDl: 100, identity: nil, source: "ble"),
++            StoredGlucoseReading(epochSeconds: max(midnight + 1, nowEpoch - 900), glucoseMgDl: 110, identity: nil, source: "ble"),
++            StoredGlucoseReading(epochSeconds: max(midnight + 1, nowEpoch - 600), glucoseMgDl: 120, identity: nil, source: "wc")
++        ])
++        #expect(store.bleReadingsSinceMidnight(now: now, calendar: calendar) == 1)
 +    }
 +
 +    @Test("The same reading from the watch and the phone is one history entry") func testSameReadingFromWatchAndPhoneIsOneEntry() throws {
@@ -6335,6 +6741,58 @@ index 4c787dafb..02bf1370e 100644
  }
  
  // MARK: - Bolus Confirmation Crown Hint Tests
+@@ -369,3 +1567,51 @@ import WatchKit
+         #expect(!g7.sameSensor(built, ["sensorID": "ABC123", "activatedAt": Date(timeIntervalSince1970: 1000)]))
+     }
+ }
++
++@Suite("Watch debug screen helpers", .serialized) @MainActor struct WatchDebugScreenTests {
++    @Test("Pending log entries are nextSeq - 1 - ackedSeq, never negative") func pendingEntries() {
++        #expect(WatchLogBacklog.pendingEntries(nextSeq: 1, ackedSeq: 0) == 0)
++        #expect(WatchLogBacklog.pendingEntries(nextSeq: 11, ackedSeq: 4) == 6)
++        #expect(WatchLogBacklog.pendingEntries(nextSeq: 11, ackedSeq: 10) == 0)
++        #expect(WatchLogBacklog.pendingEntries(nextSeq: 5, ackedSeq: 9) == 0)
++        #expect(WatchLogBacklog.pendingEntries(nextSeq: 0, ackedSeq: 0) == 0)
++    }
++
++    @Test("Upload is clean only with no pending entries and no drain files") func uploadClean() {
++        #expect(WatchLogBacklog.isClean(pendingEntries: 0, drainFiles: 0))
++        #expect(!WatchLogBacklog.isClean(pendingEntries: 1, drainFiles: 0))
++        #expect(!WatchLogBacklog.isClean(pendingEntries: 0, drainFiles: 2))
++    }
++
++    @Test("Legacy watch_log files are removed and counted, other files stay") func legacyLogCleanup() throws {
++        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("legacy-logs-\(UUID().uuidString)")
++        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
++        defer { try? FileManager.default.removeItem(at: dir) }
++        try Data(count: 10).write(to: dir.appendingPathComponent("watch_log_1.txt"))
++        try Data(count: 5).write(to: dir.appendingPathComponent("watch_log_daily.txt"))
++        try Data(count: 7).write(to: dir.appendingPathComponent("other.txt"))
++
++        let removed = WatchReadingIngest.removeLegacyLogFiles(logsDirectory: dir)
++
++        #expect(removed.files == 2)
++        #expect(removed.bytes == 15)
++        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("other.txt").path))
++        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("watch_log_1.txt").path))
++    }
++
++    @Test("A new activation cancels the pending deferred HealthKit setup") func deferredHealthKitScheduling() async throws {
++        var fired = 0
++        TrioWatchApp.scheduleDeferredHealthKitSetup(after: 0.2) { fired += 1 }
++        TrioWatchApp.scheduleDeferredHealthKitSetup(after: 0.2) { fired += 1 }
++        try await Task.sleep(for: .milliseconds(500))
++        #expect(fired == 1)
++    }
++
++    @Test("Leaving the foreground cancels the pending deferred HealthKit setup") func deferredHealthKitCancel() async throws {
++        var fired = 0
++        TrioWatchApp.scheduleDeferredHealthKitSetup(after: 0.2) { fired += 1 }
++        TrioWatchApp.cancelDeferredHealthKitSetup()
++        try await Task.sleep(for: .milliseconds(500))
++        #expect(fired == 0)
++    }
++}
 diff --git a/Trio Watch App Tests/WatchLinkStallTests.swift b/Trio Watch App Tests/WatchLinkStallTests.swift
 new file mode 100644
 index 000000000..37df6ef54
@@ -6596,9 +7054,24 @@ index 000000000..cd57d2910
 +    }
 +}
 diff --git a/Trio Watch Complication/TrioWatchComplication.swift b/Trio Watch Complication/TrioWatchComplication.swift
-index 2b1465c2d..d158a8c9b 100644
+index 2b1465c2d..3aba3ca3d 100644
 --- a/Trio Watch Complication/TrioWatchComplication.swift	
 +++ b/Trio Watch Complication/TrioWatchComplication.swift	
+@@ -50,12 +50,12 @@ struct TrioGlucoseProvider: TimelineProvider {
+             return
+         }
+ 
+-        let gridDates = stride(from: 0, through: Self.timelineSpan, by: Self.timelineStep).map { now.addingTimeInterval($0) }
++        let gridDates = ComplicationModel.timelineGridDates(from: now, span: Self.timelineSpan, step: Self.timelineStep)
+         let state = current.content.state
+         let dates = gridDates
+             + state.staleTransitionDates(after: now, within: Self.timelineSpan)
+             + state.loopFreshnessTransitionDates(after: now, within: Self.timelineSpan)
+-        let entries = dates.sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
++        let entries = Set(dates).sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
+         completion(Timeline(entries: entries, policy: .atEnd))
+     }
+ 
 @@ -86,7 +86,10 @@ struct TrioComplicationEntryView: View {
              rendering: ComplicationRendering(
                  referenceDate: entry.date,
@@ -10960,7 +11433,7 @@ index 000000000..ebf00a399
 +    }
 +}
 diff --git a/TrioTests/WatchComplicationTests.swift b/TrioTests/WatchComplicationTests.swift
-index fb3f5f8b7..f7e11553d 100644
+index fb3f5f8b7..c4cbae522 100644
 --- a/TrioTests/WatchComplicationTests.swift
 +++ b/TrioTests/WatchComplicationTests.swift
 @@ -26,6 +26,10 @@ import WatchConnectivity
@@ -11144,6 +11617,45 @@ index fb3f5f8b7..f7e11553d 100644
      @Test("Slot text follows the chosen value") func slotText() {
          var state = ComplicationState.sample(units: "mmol/L", date: now)
          state.trend = "FortyFiveUp"
+@@ -379,6 +546,38 @@ import WatchConnectivity
+         #expect(arrows(unknown.cornerMainText + unknown.cornerText) == 0)
+     }
+ 
++    @Test("Corner label with the delta ends with the reading's age; other values are unchanged") func cornerDeltaAge() {
++        var state = ComplicationState.sample(
++            units: "mg/dL",
++            settings: ComplicationSlotSettings(cornerValue: .delta, secondaryValue: .delta),
++            date: now
++        )
++        state.delta = "-8"
++        let fresh = makeModel(.glucose, state, at: now)
++        #expect(fresh.cornerText.hasSuffix(" • NOW"))
++        #expect(fresh.cornerText.contains("-8"))
++        #expect(makeModel(.glucose, state, at: now.addingTimeInterval(3 * 60)).cornerText.hasSuffix(" • 3m"))
++
++        for value in [WatchComplicationValue.iob, .cob, .loopAge, .nothing] {
++            var other = state
++            other.cornerValue = value
++            let model = makeModel(.glucose, other, at: now)
++            #expect(model.cornerText == other.labelledText(for: value, withArrow: model.trendArrow.isEmpty))
++            #expect(!model.cornerText.contains(" • "))
++        }
++    }
++
++    @Test("Timeline grid is per minute for 30 minutes, then every 5 minutes") func timelineGrid() {
++        let span: TimeInterval = 2 * 60 * 60
++        let dates = ComplicationModel.timelineGridDates(from: now, span: span, step: 5 * 60)
++        let offsets = dates.map { $0.timeIntervalSince(now) }
++        #expect(Array(offsets.prefix(31)) == (0 ... 30).map { TimeInterval($0 * 60) })
++        #expect(offsets[31] == 35 * 60)
++        #expect(offsets.last == span)
++        let tail = Array(offsets.dropFirst(30))
++        #expect(zip(tail, tail.dropFirst()).allSatisfy { $1 - $0 == 5 * 60 })
++    }
++
+     @Test("Placeholder has no reading and a neutral colour") func placeholder() {
+         let state = ComplicationState.placeholder
+         #expect(state.gaugeValue == nil)
 diff --git a/TrioTests/WatchStatePushDedupTests.swift b/TrioTests/WatchStatePushDedupTests.swift
 new file mode 100644
 index 000000000..3d7316f7e
