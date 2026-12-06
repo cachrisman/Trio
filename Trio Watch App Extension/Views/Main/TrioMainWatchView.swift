@@ -66,6 +66,20 @@ struct TrioMainWatchView: View {
         return session.activationState != .activated
     }
 
+    /// True when the phone cannot take a command right now: no session, not activated, or not reachable.
+    var isPhoneCommandUnavailable: Bool {
+        let session = state.session
+        return Self.phoneCommandUnavailable(
+            hasSession: session != nil,
+            isActivated: session?.activationState == .activated,
+            isReachable: session?.isReachable ?? false
+        )
+    }
+
+    static func phoneCommandUnavailable(hasSession: Bool, isActivated: Bool, isReachable: Bool) -> Bool {
+        !hasSession || !isActivated || !isReachable
+    }
+
     // Active adjustment indicator
     private func isAdjustmentActive<T>(for presets: [T], predicate: (T) -> Bool) -> Bool {
         let sortedPresets = presets.sorted { predicate($0) && !predicate($1) }
@@ -94,6 +108,10 @@ struct TrioMainWatchView: View {
                     GlucoseTrendView(
                         state: state,
                         rotationDegrees: rotationDegrees,
+                        // The bubble is not blanked or disabled when the phone is unreachable: the watch's own
+                        // G7 link and HealthKit update the reading without the phone, so the reading's own age
+                        // decides whether it is dated. The treatment buttons, whose values come from the
+                        // phone, are the ones that gate on `isPhoneCommandUnavailable`.
                         isWatchStateDated: isReadingDated,
                         sensorStateText: WatchCGMHost.shared.sensorStateText,
                         isPhoneStateDated: isPhoneStateDated,
@@ -123,6 +141,16 @@ struct TrioMainWatchView: View {
                 // Page 3: Alarm snooze
                 AlarmSnoozeView(state: state)
                     .tag(2)
+
+                // Page 4: Diagnostics (only constructed when visible)
+                Group {
+                    if currentPage == 3 {
+                        WatchDiagnosticsView()
+                    } else {
+                        Color.clear
+                    }
+                }
+                .tag(3)
             }
             .onAppear {
                 /// Hard reset variables when main view appears
@@ -132,65 +160,71 @@ struct TrioMainWatchView: View {
             }
             .background(trioBackgroundColor)
             .tabViewStyle(.verticalPage)
-            .digitalCrownRotation($currentPage.doubleBinding(), from: 0, through: 2, by: 1)
+            .digitalCrownRotation($currentPage.doubleBinding(), from: 0, through: 3, by: 1)
             .onChange(of: state.trend) { _, newTrend in
                 withAnimation {
                     updateRotation(for: newTrend)
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    VStack {
-                        Image(systemName: "syringe.fill")
-                            .foregroundStyle(Color.insulin)
+                if currentPage != 3 {
+                    ToolbarItem(placement: .topBarLeading) {
+                        VStack {
+                            Image(systemName: "syringe.fill")
+                                .foregroundStyle(Color.insulin)
 
-                        Text(isWatchStateDated || isSessionUnreachable ? "--" : state.iob ?? "--")
-                            .foregroundStyle(isWatchStateDated ? Color.secondary : Color.white)
-                            .frame(alignment: .leading)
-                            .minimumScaleFactor(0.5)
-                    }.font(.caption2)
+                            Text(isWatchStateDated || isSessionUnreachable ? "--" : state.iob ?? "--")
+                                .foregroundStyle(isWatchStateDated ? Color.secondary : Color.white)
+                                .frame(alignment: .leading)
+                                .minimumScaleFactor(0.5)
+                        }.font(.caption2)
+                    }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    VStack {
-                        Image(systemName: "fork.knife")
-                            .foregroundStyle(Color.orange)
+                if currentPage != 3 {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        VStack {
+                            Image(systemName: "fork.knife")
+                                .foregroundStyle(Color.orange)
 
-                        Text(isWatchStateDated || isSessionUnreachable ? "--" : state.cob ?? "--")
-                            .foregroundStyle(isWatchStateDated || isSessionUnreachable ? Color.secondary : Color.white)
-                            .frame(alignment: .trailing)
-                            .minimumScaleFactor(0.5)
-                    }.font(.caption2)
+                            Text(isWatchStateDated || isSessionUnreachable ? "--" : state.cob ?? "--")
+                                .foregroundStyle(isWatchStateDated || isSessionUnreachable ? Color.secondary : Color.white)
+                                .frame(alignment: .trailing)
+                                .minimumScaleFactor(0.5)
+                        }.font(.caption2)
+                    }
                 }
 
-                ToolbarItemGroup(placement: .bottomBar) {
-                    Button {
-                        showingOverrideSheet = true
-                    } label: {
-                        Image(systemName: "clock.arrow.2.circlepath")
-                            .foregroundStyle(Color.primary, isOverrideActive ? Color.primary : Color.purple)
-                    }
-                    .tint(isOverrideActive ? Color.purple : nil)
-                    .disabled(isWatchStateDated || isSessionUnreachable)
+                if currentPage != 3 {
+                    ToolbarItemGroup(placement: .bottomBar) {
+                        Button {
+                            showingOverrideSheet = true
+                        } label: {
+                            Image(systemName: "clock.arrow.2.circlepath")
+                                .foregroundStyle(Color.primary, isOverrideActive ? Color.primary : Color.purple)
+                        }
+                        .tint(isOverrideActive ? Color.purple : nil)
+                        .disabled(isWatchStateDated || isPhoneCommandUnavailable)
 
-                    Button {
-                        showingTreatmentMenuSheet = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .foregroundStyle(Color.bgDarkerDarkBlue)
-                    }
-                    .controlSize(.large)
-                    .buttonStyle(WatchOSButtonStyle(deviceType: state.deviceType))
-                    .disabled(isWatchStateDated || isSessionUnreachable)
+                        Button {
+                            showingTreatmentMenuSheet = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .foregroundStyle(Color.bgDarkerDarkBlue)
+                        }
+                        .controlSize(.large)
+                        .buttonStyle(WatchOSButtonStyle(deviceType: state.deviceType))
+                        .disabled(isWatchStateDated || isPhoneCommandUnavailable)
 
-                    Button {
-                        showingTempTargetSheet = true
-                    } label: {
-                        Image(systemName: "target")
-                            .foregroundStyle(isTempTargetActive ? Color.primary : Color.loopGreen.opacity(0.75))
+                        Button {
+                            showingTempTargetSheet = true
+                        } label: {
+                            Image(systemName: "target")
+                                .foregroundStyle(isTempTargetActive ? Color.primary : Color.loopGreen.opacity(0.75))
+                        }
+                        .tint(isTempTargetActive ? Color.loopGreen.opacity(0.75) : nil)
+                        .disabled(isWatchStateDated || isPhoneCommandUnavailable)
                     }
-                    .tint(isTempTargetActive ? Color.loopGreen.opacity(0.75) : nil)
-                    .disabled(isWatchStateDated || isSessionUnreachable)
                 }
             }
             .fullScreenCover(isPresented: $showingTreatmentMenuSheet) {

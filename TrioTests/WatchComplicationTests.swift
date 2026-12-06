@@ -26,6 +26,10 @@ import WatchConnectivity
         #expect(settings.watchComplicationColorMode == .color)
     }
 
+    @Test("Settings without a Bobble key use the Bobble defaults") func bobbleSettingsDefaultInTrioSettings() throws {
+        #expect(try decodeSettings("{}").glucoseBobbleComplication == GlucoseBobbleComplicationSettings())
+    }
+
     @Test("Stored complication settings decode") func settingsDecode() throws {
         let json = #"""
         {"watchComplicationCornerValue": "cob", "watchComplicationSecondaryValue": "loopAge",
@@ -181,6 +185,169 @@ import WatchConnectivity
         #expect(makeModel(.glucose, state, at: staleDate).cornerMainText == "--")
         #expect(makeModel(.chart, state, at: staleDate).glucoseText == "--")
         #expect(makeModel(.iob, state, at: staleDate).cornerMainText == "--")
+    }
+
+    @Test("The Bobble hides a stale glucose") func staleBobbleKind() {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        state.trend = "Flat"
+        let freshDate = now.addingTimeInterval(TimeInterval(state.staleMinutes * 60))
+        let staleDate = now.addingTimeInterval(TimeInterval(state.staleMinutes * 60 + 1))
+        #expect(makeModel(.glucoseBobble, state, at: freshDate).glucoseWithArrow == "115→")
+        #expect(makeModel(.glucoseBobble, state, at: staleDate).glucoseWithArrow == "--")
+        #expect(makeModel(.glucoseBobble, state, at: staleDate).cornerMainText == "--")
+    }
+
+    @Test("The Bobble's age is floored and never negative") func bobbleAgeBoundaries() {
+        func age(_ seconds: TimeInterval) -> String {
+            ComplicationModel.bobbleAge(from: now, at: now.addingTimeInterval(seconds))
+        }
+        #expect(age(0) == "NOW")
+        #expect(age(59) == "NOW")
+        #expect(age(60) == "1m")
+        #expect(age(59 * 60) == "59m")
+        #expect(age(60 * 60) == "1h")
+        #expect(age(3 * 3600 + 59 * 60) == "3h")
+        #expect(age(24 * 3600) == "1d")
+        #expect(age(2 * 86400) == "2d")
+        #expect(age(-300) == "NOW")
+    }
+
+    @Test("A placeholder Bobble shows no age") func bobblePlaceholderAge() {
+        let state = ComplicationState.sample(units: "mg/dL", date: now)
+        let model = ComplicationModel(
+            kind: .glucoseBobble,
+            state: state,
+            rendering: ComplicationRendering(referenceDate: now, isPlaceholder: true)
+        )
+        #expect(model.bobbleAgeText == "--")
+    }
+
+    @Test("The Bobble's delta follows the Small Line setting") func bobbleDeltaFollowsSmallLine() {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        state.secondaryValue = .delta
+        state.delta = "+3"
+        #expect(makeModel(.glucoseBobble, state, at: now).bobbleDeltaText == "+3")
+
+        let staleDate = now.addingTimeInterval(TimeInterval(state.staleMinutes * 60 + 1))
+        #expect(makeModel(.glucoseBobble, state, at: staleDate).bobbleDeltaText == nil)
+
+        var other = state
+        other.secondaryValue = .iob
+        #expect(makeModel(.glucoseBobble, other, at: now).bobbleDeltaText == nil)
+
+        var missing = state
+        missing.delta = ComplicationState.missingValue
+        #expect(makeModel(.glucoseBobble, missing, at: now).bobbleDeltaText == nil)
+
+        var empty = state
+        empty.delta = ""
+        #expect(makeModel(.glucoseBobble, empty, at: now).bobbleDeltaText == nil)
+    }
+
+    @Test("The Bobble's tint and digit colours follow colour mode, staleness and rendering") func bobbleColors() {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        state.glucoseColorHex = "#ff0000"
+
+        let fresh = makeModel(.glucoseBobble, state, at: now)
+        #expect(fresh.bobbleTintColor != nil)
+        #expect(fresh.bobbleValueColor != .white)
+
+        var monochrome = state
+        monochrome.colorMode = .monochrome
+        let mono = makeModel(.glucoseBobble, monochrome, at: now)
+        #expect(mono.bobbleValueColor == .white)
+        #expect(mono.bobbleTintColor != nil)
+
+        let plain = ComplicationModel(
+            kind: .glucoseBobble,
+            state: state,
+            rendering: ComplicationRendering(referenceDate: now, fullColor: false)
+        )
+        #expect(plain.bobbleTintColor == nil)
+        #expect(plain.bobbleValueColor == .white)
+
+        let staleDate = now.addingTimeInterval(TimeInterval(state.staleMinutes * 60 + 1))
+        let stale = makeModel(.glucoseBobble, state, at: staleDate)
+        #expect(stale.bobbleValueColor == ComplicationModel.staleText)
+        #expect(stale.bobbleTintColor == nil)
+
+        let placeholder = ComplicationModel(
+            kind: .glucoseBobble,
+            state: state,
+            rendering: ComplicationRendering(referenceDate: now, isPlaceholder: true)
+        )
+        #expect(placeholder.bobbleTintColor == nil)
+    }
+
+    @Test("The Bobble settings round-trip and an empty object decodes to the defaults") func bobbleSettingsRoundTrip() throws {
+        let settings = GlucoseBobbleComplicationSettings(showMinutesAgo: false, backgroundStyle: .system, ringStyle: .loopStatus)
+        let decoded = try JSONDecoder().decode(GlucoseBobbleComplicationSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded == settings)
+
+        let empty = try JSONDecoder().decode(GlucoseBobbleComplicationSettings.self, from: Data("{}".utf8))
+        #expect(empty.showMinutesAgo == true)
+        #expect(empty.backgroundStyle == .glucoseTint)
+        #expect(empty.ringStyle == .trendGradient)
+    }
+
+    @Test("The Bobble settings ignore the dropped legacy keys") func bobbleSettingsIgnoreLegacyKeys() throws {
+        let legacy = #"{"colorMode":"white","showDelta":false,"showMinutesAgo":false,"backgroundStyle":"none","ringStyle":"loopStatus"}"#
+        let decoded = try JSONDecoder().decode(GlucoseBobbleComplicationSettings.self, from: Data(legacy.utf8))
+        #expect(decoded.showMinutesAgo == false)
+        #expect(decoded.backgroundStyle == .none)
+        #expect(decoded.ringStyle == .loopStatus)
+
+        let reencoded = try #require(String(data: JSONEncoder().encode(decoded), encoding: .utf8))
+        #expect(!reencoded.contains("colorMode"))
+        #expect(!reencoded.contains("showDelta"))
+    }
+
+    @Test("The Bobble's background, tint and ring follow its settings") func bobbleRenderingFollowsItsSettings() {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        state.glucoseColorHex = "#ff0000"
+
+        func model(_ background: GlucoseBobbleComplicationSettings.BackgroundStyle,
+                   _ ring: GlucoseBobbleComplicationSettings.RingStyle) -> ComplicationModel
+        {
+            ComplicationModel(
+                kind: .glucoseBobble,
+                state: state,
+                rendering: ComplicationRendering(
+                    referenceDate: now,
+                    bobble: GlucoseBobbleComplicationSettings(backgroundStyle: background, ringStyle: ring)
+                )
+            )
+        }
+
+        let tint = model(.glucoseTint, .trendGradient)
+        #expect(tint.bobbleTintColor != nil)
+        #expect(!tint.bobbleShowsSystemBackground)
+
+        let system = model(.system, .trendGradient)
+        #expect(system.bobbleTintColor == nil)
+        #expect(system.bobbleShowsSystemBackground)
+
+        let none = model(.none, .trendGradient)
+        #expect(none.bobbleTintColor == nil)
+        #expect(!none.bobbleShowsSystemBackground)
+
+        #expect(tint.bobbleRingColor == nil)
+        #expect(model(.glucoseTint, .loopStatus).bobbleRingColor != nil)
+    }
+
+    @Test("The lighter colour parses only six-digit hex") func lighterSameHueColorParsing() {
+        #expect(ComplicationModel.lighterSameHueColor(hex: "#ff0000") != nil)
+        #expect(ComplicationModel.lighterSameHueColor(hex: "ff0000") != nil)
+        #expect(ComplicationModel.lighterSameHueColor(hex: "#xyz") == nil)
+        #expect(ComplicationModel.lighterSameHueColor(hex: "#ff00") == nil)
+        #expect(ComplicationModel.lighterSameHueColor(hex: "") == nil)
+    }
+
+    @Test("The Bobble is a circular-only kind, listed last") func bobbleKindIsCircularOnly() {
+        #expect(ComplicationKind.glucoseBobble.slots == [.circular])
+        #expect(!ComplicationKind.glucoseBobble.summary.isEmpty)
+        #expect(!ComplicationKind.glucoseBobble.displayName.isEmpty)
+        #expect(ComplicationKind.allCases.last == .glucoseBobble)
     }
 
     @Test("Slot text follows the chosen value") func slotText() {

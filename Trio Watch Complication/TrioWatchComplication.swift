@@ -86,7 +86,10 @@ struct TrioComplicationEntryView: View {
             rendering: ComplicationRendering(
                 referenceDate: entry.date,
                 isPlaceholder: entry.content.isPlaceholder,
-                fullColor: renderingMode == .fullColor
+                fullColor: renderingMode == .fullColor,
+                bobble: kind == .glucoseBobble
+                    ? (GlucoseBobbleComplicationSettings.load() ?? GlucoseBobbleComplicationSettings())
+                    : GlucoseBobbleComplicationSettings()
             )
         )
         switch family {
@@ -118,7 +121,7 @@ struct TrioComplicationEntryView: View {
         #endif
         default:
             ZStack {
-                if kind != .gauge {
+                if kind != .gauge, !(kind == .glucoseBobble && !model.bobbleShowsSystemBackground) {
                     AccessoryWidgetBackground()
                 }
                 ComplicationCircularContent(model: model)
@@ -281,6 +284,7 @@ struct TrioWatchComplication: Widget {
         TrioIobComplication()
         TrioChartComplication()
         TrioLoopComplication()
+        TrioGlucoseBobbleComplication()
         TrioWatchComplication()
     }
 }

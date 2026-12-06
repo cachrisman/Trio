@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The "Glucose Bobble" contact image style: same ring, trend arrow and glucose number as the
-/// HUD's `CurrentGlucoseView` bobble, reusing its `Triangle` shape. Rendered by `ContactPicture`
+/// HUD's `CurrentGlucoseView` bobble, reusing its `GlucoseTrendTriangle` shape. Rendered by `ContactPicture`
 /// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there.
 struct GlucoseBobbleContactView: View {
     let glucoseText: String
@@ -120,7 +120,7 @@ struct GlucoseBobbleContactView: View {
             }
         }
 
-        /// Distance from center to the triangle's base (its innermost drawn edge). Triangle draws
+        /// Distance from center to the triangle's base (its innermost drawn edge). GlucoseTrendTriangle draws
         /// from its frame's center (the tip) to one edge, so the visible arrow is triangleSize / 2
         /// deep and its tip sits at triangleOffset.
         var triangleBaseRadius: CGFloat {
@@ -227,7 +227,7 @@ struct GlucoseBobbleContactView: View {
                     )
                     .frame(width: trendArrowPlacement.ringDiameter, height: trendArrowPlacement.ringDiameter)
 
-                Triangle()
+                GlucoseTrendTriangle()
                     .fill(triangleColor)
                     .frame(width: Layout.triangleSize, height: Layout.triangleSize)
                     .rotationEffect(.degrees(90))

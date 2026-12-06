@@ -418,7 +418,7 @@ struct TriangleShape: View {
     let color: Color
 
     var body: some View {
-        Triangle()
+        GlucoseTrendTriangle()
             .fill(color)
             .frame(width: 35, height: 35)
             .rotationEffect(.degrees(90))

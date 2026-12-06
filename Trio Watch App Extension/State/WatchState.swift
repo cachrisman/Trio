@@ -145,6 +145,16 @@ import WidgetKit
     /// Debounce only in the foreground.
     private var isAppActive = false
 
+    /// When the app last became active, and whether a request has gone out since.
+    private var activationTimestamp: Date?
+    private var forcedSinceActivation = false
+
+    /// True within a minute of the app becoming active, or before it ever has.
+    private var isColdStart: Bool {
+        guard let activationTimestamp else { return true }
+        return Date().timeIntervalSince(activationTimestamp) < 60
+    }
+
     /// A flag to tell the UI we’re still updating.
     var showSyncingAnimation: Bool = false
 
@@ -197,8 +207,17 @@ import WidgetKit
 
     /// Readings from the watch's own sensor link, oldest first, the last six hours.
     private var ownReadings: [BloodGlucose] = []
+    /// Where the bubble's reading comes from: the watch's own sensor link first, then the phone, then HealthKit.
+    enum ShownSource { case own, phone, healthKit }
+    private(set) var shownSource: ShownSource = .phone
     /// The reading shown is the watch's own, not the phone's: the bubble says so.
-    private(set) var newestReadingIsOwn = false
+    var newestReadingIsOwn: Bool { shownSource == .own }
+    var ownNewestReadingDate: Date? { ownReadings.last?.dateString }
+    /// The newest reading HealthKit delivered; shown only while the watch has no fresh reading of its own and the phone's is older.
+    private var healthKitReading: WatchHealthKitReading?
+    /// Whether the sensor link was restored by the system at launch, and when (the diagnostics page's "Was restored" row).
+    var bleWasRestored = false
+    var bleLastRestoreAt: Date?
     /// The watch's own newest reading is shown while it is this fresh: one 5-minute cycle and 30 s of slack. After
     /// that, the phone's readings, if they are newer.
     static let ownReadingFreshFor: TimeInterval = 5 * 60 + 30
@@ -482,9 +501,20 @@ import WidgetKit
         else { return }
 
         WatchLogger.shared.debug(.data, "Glucose readings taken over from a stale watch state")
-        phoneGlucoseValues = readings
-        phoneNewestReading = newest
+        adoptPhoneReadings(readings, from: payload)
         applyOwnOverlay()
+    }
+
+    /// The one place the phone's readings are adopted: the state the overlay works from, and the history ("wc"). `payload`
+    /// supplies the unit they were sent in; the saved range may still be the old one.
+    private func adoptPhoneReadings(_ readings: [(date: Date, glucose: Double, color: Color)], from payload: [String: Any]) {
+        phoneGlucoseValues = readings
+        phoneNewestReading = readings.last?.date
+        let isMmol = (payload[WatchMessageKeys.units] as? String).map { $0 == GlucoseUnits.mmolL.rawValue } ?? glucoseRange.isMmol
+        // these paths always run on the main queue; WCSession callbacks hop to main first
+        MainActor.assumeIsolated {
+            WatchReadingIngest.recordPhoneHistory(readings.map { (date: $0.date, glucose: $0.glucose) }, isMmol: isMmol)
+        }
     }
 
     /// The phone's readings, oldest first.
@@ -529,7 +559,7 @@ import WidgetKit
             WatchLogger.shared.debug(.connectivity, "Phone reachable: \(isReachable)")
         }
 
-        if isReachable {
+        if isReachable, isColdStart, !forcedSinceActivation {
             forceConditionalWatchStateUpdate()
         }
     }
@@ -564,6 +594,7 @@ import WidgetKit
 
     private func syncWithPhone() {
         guard syncTimeout == nil, requestWatchStateUpdate() else { return }
+        forcedSinceActivation = true
 
         showSyncingAnimation = true
         let timeout = DispatchWorkItem { [self] in
@@ -667,6 +698,10 @@ import WidgetKit
 
     /// Applies a pending state before suspension.
     func setAppActive(_ isActive: Bool) {
+        if isActive {
+            activationTimestamp = Date()
+            forcedSinceActivation = false
+        }
         isAppActive = isActive
         guard !isActive, finalizeWorkItem != nil else { return }
         finalizeWorkItem?.cancel()
@@ -703,6 +738,7 @@ import WidgetKit
     private func processRawDataForWatchState(_ message: [String: Any]) {
         if let timestamp = message[WatchMessageKeys.date] as? TimeInterval {
             lastWatchStateUpdate = timestamp
+            forcedSinceActivation = false
         }
 
         if let currentGlucose = message[WatchMessageKeys.currentGlucose] as? String {
@@ -743,8 +779,7 @@ import WidgetKit
 
         if let glucoseValues = Self.glucoseValues(from: message) {
             self.glucoseValues = glucoseValues
-            phoneGlucoseValues = glucoseValues
-            phoneNewestReading = glucoseValues.last?.date
+            adoptPhoneReadings(glucoseValues, from: message)
         }
 
         if let minYAxisValue = message[WatchMessageKeys.minYAxisValue] {
@@ -834,6 +869,14 @@ import WidgetKit
             complicationRingStops = stops.compactMap(ComplicationRingStop.init(payload:))
         }
 
+        if let data = message[WatchMessageKeys.glucoseBobbleComplicationSettings] as? Data,
+           let bobble = try? JSONDecoder().decode(GlucoseBobbleComplicationSettings.self, from: data),
+           bobble != (GlucoseBobbleComplicationSettings.load() ?? GlucoseBobbleComplicationSettings())
+        {
+            bobble.save()
+            MainActor.assumeIsolated { WatchReadingIngest.dataStore.reloadGlucoseBobbleKind(caller: "bobble_settings") }
+        }
+
         if let low = (message[WatchMessageKeys.lowGlucoseLimit] as? NSNumber)?.doubleValue {
             lowGlucoseLimit = low
         }
@@ -913,31 +956,48 @@ import WidgetKit
     }
 
     /// Picks the reading shown again, as time passes: called when the watch app comes to the front.
-    func refreshShownReading() {
-        applyOwnOverlay()
+    func refreshShownReading(now: Date = Date()) {
+        applyOwnOverlay(now: now)
     }
 
-    /// The watch's own newest reading is shown while it is fresh (`ownReadingFreshFor`), or while it is newer than the
-    /// phone's; otherwise the phone's readings stand as sent. The chart is the watch's own readings, the phone's where
-    /// the watch has none. Idempotent: built each time from the phone's copy and the watch's own.
+    /// Selection order: the watch's own newest reading while it is fresh (`ownReadingFreshFor`); otherwise a fresh
+    /// HealthKit reading (fallback switch on) that is newer than the own newest and more than 60 s newer than the
+    /// phone's; otherwise the own newest if it is more than 60 s newer than the phone's, else the phone's readings as
+    /// sent. The chart is the watch's own readings, the phone's where the watch has none. Idempotent: built each time
+    /// from the phone's copy and the watch's own.
     private func applyOwnOverlay(now: Date = Date()) {
         // the watch's own reading gives way to the phone's once it is no longer fresh
         defer {
             scheduleOwnReadingExpiry(now: now)
+            // throttles itself
+            MainActor.assumeIsolated {
+                WatchLinkStall.shared.evaluate(ownNewestReading: ownNewestReadingDate, phoneNewestReading: phoneNewestReading)
+            }
             saveComplicationSnapshot()
         }
         ownReadings.removeAll { $0.dateString < now.addingTimeInterval(-6 * 60 * 60) }
         let range = glucoseRange
         let own = ownReadings.compactMap { reading in (reading.glucose ?? reading.sgv).map { (reading, $0) } }
         let phoneNewest = phoneNewestReading ?? .distantPast
+        let ownIsFresh = own.last.map { now.timeIntervalSince($0.0.dateString) < Self.ownReadingFreshFor } ?? false
+        // a fresh HealthKit reading beats a stale own one; switching the fallback off makes a held reading unselectable
+        if !ownIsFresh,
+           !WatchForkSwitch.healthKitFallback.isDisabled,
+           let healthKit = healthKitReading,
+           now.timeIntervalSince(healthKit.date) < Self.ownReadingFreshFor,
+           healthKit.date > (own.last?.0.dateString ?? .distantPast),
+           healthKit.date > phoneNewest.addingTimeInterval(60)
+        {
+            showHealthKitReading(healthKit)
+            return
+        }
         guard let (latest, value) = own.last,
-              now.timeIntervalSince(latest.dateString) < Self.ownReadingFreshFor ||
-              latest.dateString > phoneNewest.addingTimeInterval(60)
+              ownIsFresh || latest.dateString > phoneNewest.addingTimeInterval(60)
         else {
             showPhoneReadings()
             return
         }
-        newestReadingIsOwn = true
+        shownSource = .own
         // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
         let ownDates = own.map(\.0.dateString)
         let phoneOnly = phoneGlucoseValues.filter { phone in
@@ -956,8 +1016,52 @@ import WidgetKit
         }
     }
 
+    /// HealthKit, the lowest-priority source: the watch's own and the phone's readings come first.
+    func applyHealthKitReading(_ reading: WatchHealthKitReading) {
+        guard !WatchForkSwitch.healthKitFallback.isDisabled else { return }
+        // an equal-timestamp reading with a different value is a correction and replaces the held one
+        if let held = healthKitReading,
+           reading.date < held.date || (reading.date == held.date && reading.mgDl == held.mgDl) { return }
+        healthKitReading = reading
+        applyOwnOverlay()
+    }
+
+    /// Drops the held HealthKit reading when its sample was deleted in HealthKit, and re-runs source selection so the
+    /// phone's or the watch's own reading takes over. Returns whether the held reading matched.
+    @discardableResult
+    func removeHealthKitReading(sampleUUID: UUID) -> Bool {
+        guard let held = healthKitReading, held.sampleUUID == sampleUUID else { return false }
+        healthKitReading = nil
+        applyOwnOverlay()
+        return true
+    }
+
+    /// Toggles the HealthKit fallback and re-runs source selection at once. The switch lives in a shared file that
+    /// cannot reach `WatchState`, so the toggle goes through here to refresh the bubble and complication snapshot.
+    func setHealthKitFallbackDisabled(_ disabled: Bool) {
+        WatchForkSwitch.healthKitFallback.setDisabled(disabled)
+        refreshShownReading()
+    }
+
+    private func showHealthKitReading(_ reading: WatchHealthKitReading) {
+        shownSource = .healthKit
+        let range = glucoseRange
+        // the phone's copy of a reading carries a timestamp a few seconds apart
+        let phoneOnly = phoneGlucoseValues.filter { abs($0.date.timeIntervalSince(reading.date)) >= 150 }
+        let point = (date: reading.date, glucose: range.display(reading.mgDl), color: range.color(reading.mgDl))
+        glucoseValues = (phoneOnly + [point]).sorted { $0.date < $1.date }
+        currentGlucose = Decimal(reading.mgDl).formatted(for: range.isMmol ? .mmolL : .mgdL)
+        let inRange = Decimal(reading.mgDl) > range.low && Decimal(reading.mgDl) < range.high
+        currentGlucoseColorString = inRange ? "#ffffff" : range.color(reading.mgDl).toHexString()
+        trend = reading.trend
+        // formatted now, in the current unit, so a unit change since the reading arrived can't leave a stale delta
+        delta = reading.previousMgDl.map {
+            WatchHealthKitFallback.displayDeltaString(previousMgDl: $0, currentMgDl: reading.mgDl, isMmol: range.isMmol)
+        } ?? "--"
+    }
+
     private func showPhoneReadings() {
-        newestReadingIsOwn = false
+        shownSource = .phone
         glucoseValues = phoneGlucoseValues
         currentGlucose = phoneBubble.currentGlucose
         currentGlucoseColorString = phoneBubble.colorString
@@ -965,12 +1069,18 @@ import WidgetKit
         delta = phoneBubble.delta
     }
 
-    /// While the watch's own reading is shown, the phone's take over once it is no longer fresh, without waiting for
-    /// the next reading or phone message.
+    /// While the watch's own or a HealthKit reading is shown, the phone's take over once it is no longer fresh, without
+    /// waiting for the next reading or phone message.
     private func scheduleOwnReadingExpiry(now: Date) {
         ownReadingExpiry?.cancel()
         ownReadingExpiry = nil
-        guard newestReadingIsOwn, let latest = ownReadings.last?.dateString else { return }
+        let shown: Date?
+        switch shownSource {
+        case .own: shown = ownReadings.last?.dateString
+        case .healthKit: shown = healthKitReading?.date
+        case .phone: shown = nil
+        }
+        guard let latest = shown else { return }
         let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
         guard delay > 0 else { return }
         let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
@@ -1069,21 +1179,40 @@ extension WatchState {
     }
 
     /// The reading the glucose bubble shows, whichever source it is from.
-    private var shownReading: (date: Date, glucose: Double)? {
-        if newestReadingIsOwn, let own = ownReadings.last, let value = own.glucose ?? own.sgv {
-            return (own.dateString, glucoseRange.display(value))
+    var shownReading: (date: Date, glucose: Double)? {
+        switch shownSource {
+        case .own:
+            if let own = ownReadings.last, let value = own.glucose ?? own.sgv {
+                return (own.dateString, glucoseRange.display(value))
+            }
+        case .healthKit:
+            if let reading = healthKitReading { return (reading.date, glucoseRange.display(reading.mgDl)) }
+        case .phone:
+            break
         }
         return glucoseValues.last.map { ($0.date, $0.glucose) }
     }
 
     private func saveComplicationSnapshot() {
         guard let latestReading = shownReading else { return }
+        // every overlay decision (own reading applied, switchover to the phone after 330 s, phone payload, stale payload,
+        // app brought to front) passes here, so the shared complication data store follows what is shown
+        MainActor.assumeIsolated { WatchReadingIngest.publishShown(watchState: self) }
         let snapshot = complicationSnapshot(readingDate: latestReading.date, glucoseValue: latestReading.glucose)
         guard snapshot != lastSavedComplicationState else { return }
         do {
             try ComplicationStore.save(snapshot)
+            let bobbleSettingsChanged = lastSavedComplicationState.map {
+                $0.slotSettings.bobbleSettingsKey != snapshot.slotSettings.bobbleSettingsKey
+            } ?? false
+            let loopDateChanged = lastSavedComplicationState.map { $0.loopDate != snapshot.loopDate } ?? false
             lastSavedComplicationState = snapshot
             reloadInstalledComplications()
+            if bobbleSettingsChanged {
+                MainActor.assumeIsolated { WatchReadingIngest.dataStore.reloadGlucoseBobbleKind(caller: "bobble_settings") }
+            } else if loopDateChanged {
+                MainActor.assumeIsolated { WatchReadingIngest.dataStore.requestBobbleLoopReload(caller: "bobble_loop") }
+            }
             let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
             WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
         } catch {
@@ -1123,8 +1252,11 @@ extension WatchState {
         return low < high ? low ... high : nil
     }
 
+    /// The widget kinds upstream's reloader owns. The Glucose Bobble is reloaded by `TrioComplicationDataStore` (its gates live there).
+    static let upstreamReloadedWidgetKinds = Set(ComplicationKind.allCases.filter { $0 != .glucoseBobble }.map(\.widgetKind))
+
     private func reloadInstalledComplications() {
-        complicationReloader.reload(Set(ComplicationKind.allCases.map(\.widgetKind)))
+        complicationReloader.reload(Self.upstreamReloadedWidgetKinds)
     }
 
     private func complicationHistory(until end: Date) -> [ComplicationPoint] {

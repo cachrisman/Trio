@@ -64,6 +64,23 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
     private var pendingPushSince: Date?
     /// Longest wait for a running loop.
     private static let maxLoopWait: TimeInterval = 30
+    /// First wait of the coalescer, shared with the fast-path policy input.
+    private static let coalescerFirstDelay: TimeInterval = 0.5
+    // This wiring sends the full watch state through `sendDataToWatch`, not a reduced payload.
+    // The coalescer here is the 0.5 s first delay plus the loop wait up to `maxLoopWait`,
+    // not the 2 s / 5 s the policy's own doc comment describes.
+    /// Trigger sources that schedule a complication fast-path send.
+    private static let complicationEligibleSources: Set<String> = ["glucoseUpdate"]
+    /// Only accessed on `queue`.
+    private var pendingFastPath: DispatchWorkItem?
+    /// First eligible trigger the pending fast item serves. Only accessed on `queue`.
+    private var fastPathFirstEligible: Date?
+    /// First eligible trigger since the coalescer last fired or the fast item last ran. Only accessed on `queue`.
+    private var pendingEligibleSince: Date?
+    /// Newest reading epoch handed to the watch by either path.
+    @MainActor private var lastSentReadingEpoch = ComplicationFastPathPolicy.noEpoch
+    /// Content (stamp-free) of the last state sent; only the coalesced push consults it (ruling R28).
+    @MainActor private var lastSentContent: Data?
 
     typealias PumpEvent = PumpEventStored.EventType
 
@@ -96,7 +113,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
         glucoseStorage.updatePublisher
             .receive(on: DispatchQueue.global(qos: .background))
             .sink { [weak self] _ in
-                self?.scheduleWatchStatePush()
+                self?.scheduleWatchStatePush(source: "glucoseUpdate")
             }
             .store(in: &subscriptions)
 
@@ -111,14 +128,98 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
     }
 
     /// Bundles triggers that land together.
-    private func scheduleWatchStatePush() {
+    private func scheduleWatchStatePush(source: String = "other") {
         guard let session = session, session.isPaired, session.isWatchAppInstalled else { return }
 
         queue.async { [weak self] in
-            guard let self, self.pendingPushSince == nil else { return }
-            self.pendingPushSince = Date()
-            self.pushAfterLoop(delay: 0.5)
+            guard let self else { return }
+            let now = Date()
+            let coalescerWasPending = self.pendingPushSince != nil
+            if !coalescerWasPending {
+                self.pendingPushSince = now
+                self.pushAfterLoop(delay: Self.coalescerFirstDelay)
+            }
+            if ComplicationFastPathPolicy.qualifies(source: source, eligibleSources: Self.complicationEligibleSources) {
+                self.pendingEligibleSince = self.pendingEligibleSince ?? now
+                // A running loop can hold the push for up to `maxLoopWait`, so no firing time can be promised.
+                let coalescerFireIn: TimeInterval? = self.apsManager.isLooping.value ? nil : Self.coalescerFirstDelay
+                self.scheduleComplicationFastPath(now: now, coalescerFireIn: coalescerFireIn)
+            }
         }
+    }
+
+    /// Schedules the fast-path send of the full watch state. Only on `queue`.
+    private func scheduleComplicationFastPath(now: Date, coalescerFireIn: TimeInterval?) {
+        let firstEligible = fastPathFirstEligible ?? now
+        fastPathFirstEligible = firstEligible
+        let elapsed = now.timeIntervalSince(firstEligible)
+
+        guard let delay = ComplicationFastPathPolicy.delay(
+            elapsedSinceFirstEligible: elapsed,
+            coalescerFireIn: coalescerFireIn
+        ) else {
+            pendingFastPath?.cancel()
+            pendingFastPath = nil
+            fastPathFirstEligible = nil
+            debug(.watch, "complication_fast_path action=skipped_coalescer_sooner")
+            return
+        }
+
+        pendingFastPath?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingFastPath = nil
+            self.fastPathFirstEligible = nil
+            self.pendingEligibleSince = nil
+            self.fireComplicationFastPath()
+        }
+        pendingFastPath = item
+        queue.asyncAfter(deadline: .now() + delay, execute: item)
+        debug(.watch, "complication_fast_path action=scheduled delay_ms=\(Int(delay * 1000))")
+    }
+
+    private func fireComplicationFastPath() {
+        Task {
+            guard let session = self.session, session.isPaired, session.isWatchAppInstalled else { return }
+
+            let due = await MainActor.run { () -> Bool in
+                // Unreachable sessions only end in `transferComplicationIfDue`, so mirror its guards first.
+                guard !session.isReachable else { return true }
+                let now = Date()
+                guard session.isComplicationEnabled, ComplicationTransferBudget.isTransferDue(
+                    at: now,
+                    lastTransfer: self.lastComplicationTransferDate,
+                    remainingTransfers: session.remainingComplicationUserInfoTransfers
+                ) else {
+                    debug(.watch, "complication_fast_path action=skipped_not_due")
+                    return false
+                }
+                guard self.complicationAgeGate(at: now).decision.passes else {
+                    debug(.watch, "complication_fast_path action=skipped_not_due")
+                    return false
+                }
+                return true
+            }
+            guard due else { return }
+
+            guard let state = await self.setupWatchState() else { return }
+            await self.sendFastPathState(state)
+        }
+    }
+
+    @MainActor private func sendFastPathState(_ state: WatchState) async {
+        let stateEpoch = Self.newestReadingEpoch(of: state)
+        guard ComplicationFastPathPolicy.isNewer(stateEpoch: stateEpoch, lastSentEpoch: lastSentReadingEpoch) else {
+            debug(.watch, "complication_fast_path action=skipped_not_newer")
+            return
+        }
+        debug(.watch, "complication_fast_path action=sent")
+        await sendDataToWatch(state)
+    }
+
+    private static func newestReadingEpoch(of state: WatchState) -> Int {
+        guard let newest = state.glucoseValues.map(\.date).max() else { return ComplicationFastPathPolicy.noEpoch }
+        return Int(newest.timeIntervalSince1970)
     }
 
     /// Waits for a running loop, capped. Only on `queue`.
@@ -126,10 +227,20 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
         queue.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, let since = self.pendingPushSince else { return }
             if self.apsManager.isLooping.value, Date().timeIntervalSince(since) < Self.maxLoopWait {
+                // A loop that started after the eligible trigger invalidates the coalescer-fires-soon assumption.
+                if ComplicationFastPathLoopRace.delayWhenLoopHoldsPush(
+                    eligibleSince: self.pendingEligibleSince,
+                    fastItemPending: self.pendingFastPath != nil,
+                    now: Date()
+                ) != nil {
+                    self.fastPathFirstEligible = self.fastPathFirstEligible ?? self.pendingEligibleSince
+                    self.scheduleComplicationFastPath(now: Date(), coalescerFireIn: nil)
+                }
                 self.pushAfterLoop(delay: 1)
                 return
             }
             self.pendingPushSince = nil
+            self.pendingEligibleSince = nil
             Task {
                 await self.pushWatchState()
             }
@@ -138,6 +249,13 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
 
     private func pushWatchState() async {
         guard let state = await setupWatchState() else { return }
+        let skip = await MainActor.run {
+            WatchStatePushDedup.shouldSkipCoalescedPush(candidate: state, lastSent: lastSentContent)
+        }
+        if skip {
+            debug(.watch, "watch_state_push action=skipped_same_content")
+            return
+        }
         await sendDataToWatch(state)
     }
 
@@ -387,6 +505,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
                 watchState.complicationSecondaryValue = self.settingsManager.settings.watchComplicationSecondaryValue
                 watchState.complicationStaleMinutes = self.settingsManager.settings.watchComplicationStaleMinutes
                 watchState.complicationColorMode = self.settingsManager.settings.watchComplicationColorMode
+                watchState.glucoseBobbleComplication = self.settingsManager.settings.glucoseBobbleComplication
 
                 watchState.useCriticalAlertsWatch = self.settingsManager.settings.useCriticalAlertsWatch
                 watchState.showForecast = self.settingsManager.settings.showForecastWatch
@@ -626,6 +745,10 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
 
         dictionary[WatchMessageKeys.forecastData] = forecastData
 
+        if let glucoseBobbleData = try? JSONEncoder().encode(state.glucoseBobbleComplication) {
+            dictionary[WatchMessageKeys.glucoseBobbleComplicationSettings] = glucoseBobbleData
+        }
+
         dictionary[WatchMessageKeys.useCriticalAlertsWatch] = state.useCriticalAlertsWatch
         dictionary[WatchMessageKeys.watchSensorConfiguration] = state.watchSensorConfiguration
         dictionary[WatchMessageKeys.watchReadsSensor] = state.watchReadsSensor
@@ -650,7 +773,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
     /// - Parameter state: Current WatchState containing glucose data to be sent
     @MainActor func sendDataToWatch(_ state: WatchState) async {
         guard let session = session, let payload = buildWatchStatePayload(state) else { return }
-        updateApplicationContext(with: payload)
+        let sentEpoch = Self.newestReadingEpoch(of: state)
+        if sentEpoch >= 0 { lastSentReadingEpoch = sentEpoch }
+        let contextUpdateSucceeded = updateApplicationContext(with: payload)
+        lastSentContent = WatchStatePushDedup.recordedContent(
+            previous: lastSentContent,
+            state: state,
+            contextUpdateSucceeded: contextUpdateSucceeded
+        )
 
         // Reachable means foreground: also send a message.
         guard session.isReachable else {
@@ -693,12 +823,28 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
         return Self.watchStateToDictionary(from: state)
     }
 
-    @MainActor private func updateApplicationContext(with payload: [String: Any]) {
+    /// Returns true when the application context update did not throw.
+    @discardableResult @MainActor private func updateApplicationContext(with payload: [String: Any]) -> Bool {
         do {
             try session?.updateApplicationContext([WatchMessageKeys.watchState: payload])
+            return true
         } catch {
             warning(.watch, "Updating the watch application context failed", error: error)
+            return false
         }
+    }
+
+    /// Phone-side proxy for how stale the watch complication is. Sleep state is evaluated once
+    /// so the threshold and the logged state agree.
+    @MainActor private func complicationAgeGate(at now: Date) -> (ageSeconds: TimeInterval, decision: ComplicationTransferAgeGate.Decision) {
+        let ageSeconds: TimeInterval = lastComplicationTransferDate == .distantPast
+            ? .infinity
+            : now.timeIntervalSince(lastComplicationTransferDate)
+        let decision = ComplicationTransferAgeGate.evaluate(
+            isAsleep: SleepModeProvider.shared.isAsleep(),
+            ageSeconds: ageSeconds
+        )
+        return (ageSeconds, decision)
     }
 
     @MainActor private func transferComplicationIfDue(_ session: WatchStateTransport, payload: [String: Any]) {
@@ -708,12 +854,25 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
             lastTransfer: lastComplicationTransferDate,
             remainingTransfers: session.remainingComplicationUserInfoTransfers
         ) else { return }
+
+        let (ageSeconds, decision) = complicationAgeGate(at: now)
+        guard decision.passes else {
+            debug(
+                .watch,
+                "complication_transfer_age_gate_skipped skip_reason=age_gate age_seconds=\(ComplicationTransferAgeGate.logValue(ageSeconds)) threshold_seconds=\(Int(decision.thresholdSeconds)) gate=\(decision.gateName) sleep_state=\(decision.sleepState)"
+            )
+            return
+        }
+
         session.outstandingUserInfoTransfers
             .filter { $0.isCurrentComplicationInfo }
             .forEach { $0.cancel() }
         session.transferCurrentComplicationUserInfo([WatchMessageKeys.watchState: payload])
         lastComplicationTransferDate = now
-        info(.watch, "Transferred new WatchState snapshot for the complication")
+        info(
+            .watch,
+            "Transferred new WatchState snapshot for the complication gate=\(decision.gateName) sleep_state=\(decision.sleepState) complication_age_seconds=\(ComplicationTransferAgeGate.logValue(ageSeconds))"
+        )
     }
 
     func sendAcknowledgment(

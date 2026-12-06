@@ -66,6 +66,9 @@ enum WatchMessageKeys {
     static let complicationColorMode = "complicationColorMode"
     static let complicationRingStops = "complicationRingStops"
 
+    // Glucose Bobble complication
+    static let glucoseBobbleComplicationSettings = "glucoseBobbleComplicationSettings"
+
     // Notification Actions
     static let snoozeDuration = "snoozeDuration"
     static let snoozeUntilDate = "snoozeUntilDate"
