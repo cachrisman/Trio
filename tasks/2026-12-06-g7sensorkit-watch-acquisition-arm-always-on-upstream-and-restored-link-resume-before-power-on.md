@@ -59,8 +59,14 @@ id = "AC-4"
 text = "On build 244 the watch logs arm=upstream and receives direct G7 readings (link_summary outcome=egv) in Better Stack"
 owner = "operator"
 phase = "post-deploy"
-state = "open"
+state = "met"
 added_at = 2026-12-06
+evidence_kind = "operator"
+evidence = "Operator in chat 2026-12-06: 'Yes record it.' After forgetting the stale bond, restarting the watch and accepting the pairing dialog, the build 244 debug screen showed G7 acquisition upstream, Last BLE EGV 11:33:23 · 140, Reading directly yes. Better Stack: build 244 watch link_summary outcome=egv at 10:33:58 UTC; arm=upstream at launch."
+met_at = 2026-12-06
+met_ts = "2026-12-06T11:40:31+01:00"
+met_by = "charlie"
+met_commit = "c15ef93c900cde224ba80dc1fdd0b89b0bce756e"
 
 [[sessions]]
 host = "claude-code"

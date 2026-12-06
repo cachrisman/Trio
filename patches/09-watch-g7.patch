@@ -1,12 +1,12 @@
-From ab33ce1ef8f3dca67f81b26d4ea1719314a6f2fb Mon Sep 17 00:00:00 2001
+From 87ee38a8b519df83dc548a98875f6d44b1d0d3e1 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 11:33:23 +0100
+Date: Sun, 6 Dec 2026 11:46:44 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-06T10:33:00Z
+Trio-Patch-Generated: 2026-12-06T10:46:19Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -40,14 +40,14 @@ Trio-Patch-Source-PatchIds:
  Trio Watch App Extension/Info.plist           |    4 +
  .../State/WatchState.swift                    |  184 +-
  .../TrioWatchApp.entitlements                 |    4 +
- .../Diagnostics/WatchDiagnosticsView.swift    |  998 ++++++++
+ .../Diagnostics/WatchDiagnosticsView.swift    | 1045 +++++++++
  .../Views/Glucose/GlucoseTrendView.swift      |   45 +-
  .../Views/Main/TrioMainWatchView.swift        |  156 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
  .../WatchGlucoseHistoryStore.swift            |  251 ++
  .../ComplicationLogTests.swift                |  226 ++
  .../ComplicationReloadGateTests.swift         |  702 ++++++
- Trio Watch App Tests/Unit Tests.swift         | 1246 ++++++++++
+ Trio Watch App Tests/Unit Tests.swift         | 1286 ++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  184 ++
  .../TrioWatchComplication.swift               |   12 +-
@@ -82,7 +82,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  235 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10523 insertions(+), 117 deletions(-)
+ 57 files changed, 10610 insertions(+), 117 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -2844,10 +2844,10 @@ index 1f5229716..d067f55ad 100644
  		<string>$(APP_GROUP_ID)</string>
 diff --git a/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift
 new file mode 100644
-index 000000000..0a9cc7b1d
+index 000000000..8126a3d81
 --- /dev/null
 +++ b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift	
-@@ -0,0 +1,998 @@
+@@ -0,0 +1,1045 @@
 +import G7SensorKit
 +import SwiftUI
 +import WatchKit
@@ -3177,7 +3177,7 @@ index 000000000..0a9cc7b1d
 +            HStack {
 +                Text("Watch Logs:")
 +                Spacer()
-+                Text("\(ringPending) pending · \(formatBytes(ringBytes))")
++                Text(WatchDiagnosticsLabels.logRingText(pending: ringPending, bytes: ringBytes))
 +                    .foregroundColor(.secondary)
 +            }
 +            HStack {
@@ -3271,8 +3271,7 @@ index 000000000..0a9cc7b1d
 +    }
 +
 +    private func formatBytes(_ bytes: UInt64) -> String {
-+        if bytes < 1024 { return "\(bytes) B" }
-+        return "\(bytes / 1024) KB"
++        WatchDiagnosticsLabels.formatBytes(bytes)
 +    }
 +
 +    // MARK: - Actions Section
@@ -3598,7 +3597,7 @@ index 000000000..0a9cc7b1d
 +                    .minimumScaleFactor(0.6)
 +            }
 +            HStack {
-+                Text("Signal:")
++                Text("Last scan:")
 +                Spacer()
 +                Text(signalText)
 +                    .foregroundColor(signalColor)
@@ -3691,47 +3690,35 @@ index 000000000..0a9cc7b1d
 +    // Peripheral-state name + connect-pending age. `diag` nil (no poll yet) and
 +    // `activePeripheralStateRaw` nil (no active peripheral) both render "—".
 +    private var bleLinkText: String {
-+        guard let raw = diag?.activePeripheralStateRaw else { return "—" }
-+        switch raw {
-+        case 0:
-+            return "disconnected"
-+        case 1:
-+            if let age = diag?.connectPendingAgeS {
-+                return "connecting · \(age)s"
-+            }
-+            return "connecting (unwatched)"
-+        case 2:
-+            return "connected"
-+        case 3:
-+            return "disconnecting"
-+        default:
-+            return "state:\(raw)"
-+        }
++        WatchDiagnosticsLabels.bleLinkText(
++            stateRaw: diag?.activePeripheralStateRaw,
++            pendingAgeS: diag?.connectPendingAgeS
++        )
 +    }
 +
 +    private var bleLinkColor: Color {
-+        guard let raw = diag?.activePeripheralStateRaw else { return .secondary }
-+        if raw == 1 { return diag?.connectPendingAgeS == nil ? .red : .yellow }
-+        return raw == 2 ? .green : .secondary
++        color(for: WatchDiagnosticsLabels.bleLinkTier(
++            stateRaw: diag?.activePeripheralStateRaw,
++            pendingAgeS: diag?.connectPendingAgeS
++        ))
 +    }
 +
-+    // "-82 dBm · 2m"; RSSI 127 (BT "not available") or nil ⇒ "—".
++    // RSSI of the last scan discovery, not the live link.
 +    private var signalText: String {
-+        guard let diag, let rssi = diag.lastDiscoverRSSI, rssi != 127 else { return "—" }
-+        let ageText: String
-+        if let s = diag.secondsSinceLastDiscover {
-+            ageText = s < 60 ? "\(s)s" : "\(s / 60)m"
-+        } else {
-+            ageText = "—"
-+        }
-+        return "\(rssi) dBm · \(ageText)"
++        WatchDiagnosticsLabels.lastScanText(rssi: diag?.lastDiscoverRSSI, ageS: diag?.secondsSinceLastDiscover)
 +    }
 +
 +    private var signalColor: Color {
-+        guard let diag, let rssi = diag.lastDiscoverRSSI, rssi != 127 else { return .secondary }
-+        if rssi >= -70 { return .green }
-+        if rssi >= -90 { return .yellow }
-+        return .red
++        color(for: WatchDiagnosticsLabels.lastScanTier(rssi: diag?.lastDiscoverRSSI, ageS: diag?.secondsSinceLastDiscover))
++    }
++
++    private func color(for tier: WatchDiagnosticsLabels.Tier) -> Color {
++        switch tier {
++        case .green: return .green
++        case .yellow: return .yellow
++        case .red: return .red
++        case .secondary: return .secondary
++        }
 +    }
 +
 +    private var stallText: String {
@@ -3844,6 +3831,66 @@ index 000000000..0a9cc7b1d
 +
 +    static func isClean(pendingEntries: Int, drainFiles: Int) -> Bool {
 +        pendingEntries == 0 && drainFiles == 0
++    }
++}
++
++/// Text and colour decisions for the debug screen's BLE link, last-scan and log rows, kept view-free so they can be tested.
++enum WatchDiagnosticsLabels {
++    enum Tier: Equatable {
++        case green, yellow, red, secondary
++    }
++
++    /// Peripheral state (CBPeripheralState raw) plus connect-pending age. State 1 without an age is the normal idle
++    /// state in direct mode: a pending connect waiting for the sensor's next advertisement.
++    static func bleLinkText(stateRaw: Int?, pendingAgeS: Int?) -> String {
++        guard let raw = stateRaw else { return "—" }
++        switch raw {
++        case 0:
++            return "disconnected"
++        case 1:
++            if let age = pendingAgeS {
++                return "connecting · \(age)s"
++            }
++            return "waiting for sensor"
++        case 2:
++            return "connected"
++        case 3:
++            return "disconnecting"
++        default:
++            return "state:\(raw)"
++        }
++    }
++
++    static func bleLinkTier(stateRaw: Int?, pendingAgeS: Int?) -> Tier {
++        guard let raw = stateRaw else { return .secondary }
++        if raw == 1 { return pendingAgeS == nil ? .secondary : .yellow }
++        return raw == 2 ? .green : .secondary
++    }
++
++    /// RSSI of the last scan discovery: "-80 dBm · 15m ago". RSSI 127 (BT "not available") or nil ⇒ "—".
++    static func lastScanText(rssi: Int?, ageS: Int?) -> String {
++        guard let rssi, rssi != 127 else { return "—" }
++        guard let s = ageS else { return "\(rssi) dBm" }
++        let ageText = s < 60 ? "\(s)s ago" : "\(s / 60)m ago"
++        return "\(rssi) dBm · \(ageText)"
++    }
++
++    static func lastScanTier(rssi: Int?, ageS: Int?) -> Tier {
++        guard let rssi, rssi != 127 else { return .secondary }
++        guard let s = ageS, s <= 300 else { return .secondary }
++        if rssi >= -70 { return .green }
++        if rssi >= -90 { return .yellow }
++        return .red
++    }
++
++    /// Pending entries still to send, and the bytes the ring keeps as acknowledged history.
++    static func logRingText(pending: Int, bytes: UInt64) -> String {
++        "\(pending) to send · \(formatBytes(bytes)) kept"
++    }
++
++    static func formatBytes(_ bytes: UInt64) -> String {
++        if bytes < 1024 { return "\(bytes) B" }
++        return "\(bytes / 1024) KB"
 +    }
 +}
 diff --git a/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift b/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift
@@ -5528,7 +5575,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..ae12fed93 100644
+index 4c787dafb..81f96a9da 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -6747,10 +6794,50 @@ index 4c787dafb..ae12fed93 100644
  }
  
  // MARK: - Bolus Confirmation Crown Hint Tests
-@@ -369,3 +1567,51 @@ import WatchKit
+@@ -369,3 +1567,91 @@ import WatchKit
          #expect(!g7.sameSensor(built, ["sensorID": "ABC123", "activatedAt": Date(timeIntervalSince1970: 1000)]))
      }
  }
++
++@Suite("Watch diagnostics labels") struct WatchDiagnosticsLabelsTests {
++    @Test("BLE link: state 1 without a pending age is the idle wait") func bleLinkWaiting() {
++        #expect(WatchDiagnosticsLabels.bleLinkText(stateRaw: 1, pendingAgeS: nil) == "waiting for sensor")
++        #expect(WatchDiagnosticsLabels.bleLinkTier(stateRaw: 1, pendingAgeS: nil) == .secondary)
++    }
++
++    @Test("BLE link: state 1 with an age shows the age in yellow") func bleLinkConnecting() {
++        #expect(WatchDiagnosticsLabels.bleLinkText(stateRaw: 1, pendingAgeS: 12) == "connecting · 12s")
++        #expect(WatchDiagnosticsLabels.bleLinkTier(stateRaw: 1, pendingAgeS: 12) == .yellow)
++    }
++
++    @Test("BLE link: state 2 is connected in green, nil state is a dash") func bleLinkConnectedAndNil() {
++        #expect(WatchDiagnosticsLabels.bleLinkText(stateRaw: 2, pendingAgeS: nil) == "connected")
++        #expect(WatchDiagnosticsLabels.bleLinkTier(stateRaw: 2, pendingAgeS: nil) == .green)
++        #expect(WatchDiagnosticsLabels.bleLinkText(stateRaw: nil, pendingAgeS: nil) == "—")
++        #expect(WatchDiagnosticsLabels.bleLinkTier(stateRaw: nil, pendingAgeS: nil) == .secondary)
++    }
++
++    @Test("Last scan: RSSI 127 or nil is a dash") func lastScanUnavailable() {
++        #expect(WatchDiagnosticsLabels.lastScanText(rssi: 127, ageS: 10) == "—")
++        #expect(WatchDiagnosticsLabels.lastScanText(rssi: nil, ageS: 10) == "—")
++        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: 127, ageS: 10) == .secondary)
++    }
++
++    @Test("Last scan: a stale discovery is secondary, a fresh one uses the RSSI tiers") func lastScanAgeAndTier() {
++        #expect(WatchDiagnosticsLabels.lastScanText(rssi: -80, ageS: 900) == "-80 dBm · 15m ago")
++        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: -80, ageS: 900) == .secondary)
++        #expect(WatchDiagnosticsLabels.lastScanText(rssi: -65, ageS: 42) == "-65 dBm · 42s ago")
++        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: -65, ageS: 42) == .green)
++        #expect(WatchDiagnosticsLabels.lastScanText(rssi: -80, ageS: nil) == "-80 dBm")
++        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: -80, ageS: nil) == .secondary)
++        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: -80, ageS: 30) == .yellow)
++        #expect(WatchDiagnosticsLabels.lastScanTier(rssi: -95, ageS: 30) == .red)
++    }
++
++    @Test("Log row separates entries to send from kept bytes") func logRing() {
++        #expect(WatchDiagnosticsLabels.logRingText(pending: 0, bytes: 965_632) == "0 to send · 943 KB kept")
++    }
++}
 +
 +@Suite("Watch debug screen helpers", .serialized) @MainActor struct WatchDebugScreenTests {
 +    @Test("Pending log entries are nextSeq - 1 - ackedSeq, never negative") func pendingEntries() {
