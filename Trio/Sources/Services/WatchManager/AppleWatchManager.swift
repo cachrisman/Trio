@@ -909,11 +909,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
     }
 
     /// Every path must call `replyHandler`.
+    /// A Log Carbs request from a Carbs Required notification is answered by `handleLogCarbsRequest`.
     func session(
         _ session: WCSession,
         didReceiveMessage message: [String: Any],
         replyHandler: @escaping ([String: Any]) -> Void
     ) {
+        if handleLogCarbsRequest(message, replyHandler: replyHandler) { return }
+
         guard let requestWatchUpdate = message[WatchMessageKeys.requestWatchUpdate] as? String,
               requestWatchUpdate == WatchMessageKeys.watchState
         else {
@@ -1545,5 +1548,27 @@ enum ComplicationTransferBudget {
         guard remainingTransfers > 0, let endOfDay = calendar.dateInterval(of: .day, for: date)?.end else { return false }
         let spreadInterval = endOfDay.timeIntervalSince(date) / Double(remainingTransfers)
         return date.timeIntervalSince(lastTransfer) >= max(spreadInterval, minimumInterval)
+    }
+}
+
+// Carbs Required "Log Carbs" from the watch. Reached from the reply-handler
+// `session(_:didReceiveMessage:replyHandler:)`, only for messages carrying the log-carbs key.
+extension BaseWatchManager {
+    /// Returns true if `message` was a log-carbs request (and the reply is now owned here).
+    func handleLogCarbsRequest(_ message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) -> Bool {
+        guard message[WatchMessageKeys.logCarbsGrams] != nil else { return false }
+
+        let grams = (message[WatchMessageKeys.logCarbsGrams] as? NSNumber)?.decimalValue
+        let alertID = message[WatchMessageKeys.logCarbsAlertID] as? String
+        info(.watch, "Received Log Carbs request from watch")
+        Task { [weak self] in
+            let outcome = await self?.notificationsManager.logCarbsRequired(grams: grams, alertID: alertID) ?? .failed
+            var reply: [String: Any] = [WatchMessageKeys.logCarbsResult: outcome.rawValue]
+            if outcome == .exceedsMaxCarbs, let maxCarbs = self?.settingsManager.settings.maxCarbs {
+                reply[WatchMessageKeys.maxCarbs] = NSDecimalNumber(decimal: maxCarbs).intValue
+            }
+            replyHandler(reply)
+        }
+        return true
     }
 }
