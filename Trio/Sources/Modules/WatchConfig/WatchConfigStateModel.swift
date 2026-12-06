@@ -22,6 +22,9 @@ extension WatchConfig {
         @Published var complicationStaleMinutes: Int = WatchComplicationDefaults.staleMinutes
         @Published var complicationColorMode: WatchComplicationColorMode = WatchComplicationDefaults.colorMode
         @Published var complicationRingStops: [ComplicationRingStop] = []
+        @Published var glucoseBobbleComplication = GlucoseBobbleComplicationSettings()
+        @Published var sleepQuietStart = Date()
+        @Published var sleepQuietEnd = Date()
 
         /// Garmin watch settings containing all watch-related configuration
         @Published var garminSettings = GarminWatchSettings()
@@ -43,10 +46,34 @@ extension WatchConfig {
             }
             subscribeSetting(\.watchComplicationStaleMinutes, on: $complicationStaleMinutes) { complicationStaleMinutes = $0 }
             subscribeSetting(\.watchComplicationColorMode, on: $complicationColorMode) { complicationColorMode = $0 }
+            subscribeSetting(\.glucoseBobbleComplication, on: $glucoseBobbleComplication) { glucoseBobbleComplication = $0 }
             complicationRingStops = Self.previewRingStops(for: settingsManager.settings)
+
+            let sleepMode = SleepModeProvider.shared
+            sleepQuietStart = Self.date(fromMinutes: sleepMode.quietStartMinutes)
+            sleepQuietEnd = Self.date(fromMinutes: sleepMode.quietEndMinutes)
+            $sleepQuietStart
+                .dropFirst()
+                .removeDuplicates()
+                .sink { SleepModeProvider.shared.quietStartMinutes = Self.minutes(from: $0) }
+                .store(in: &lifetime)
+            $sleepQuietEnd
+                .dropFirst()
+                .removeDuplicates()
+                .sink { SleepModeProvider.shared.quietEndMinutes = Self.minutes(from: $0) }
+                .store(in: &lifetime)
 
             devices = garmin.devices
             refreshWatchSensor()
+        }
+
+        private static func date(fromMinutes minutes: Int) -> Date {
+            Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
+        }
+
+        private static func minutes(from date: Date) -> Int {
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
         }
 
         /// The CGM manager's own Read on Apple Watch is the source; this only shows it.

@@ -6,13 +6,13 @@ struct WatchConfigAppleWatchView: BaseView {
         localized: "Corner Label is the curved text on Trio Glucose corner slots."
     )
     static let smallLineHint = String(
-        localized: "Small Line is the text under the glucose on Trio Glucose circular slots, beside the ring on Trio Gauge rectangular slots, and the second line of Trio Chart. Trio IOB has a fixed layout."
+        localized: "Small Line is the text under the glucose on Trio Glucose circular slots, beside the ring on Trio Gauge rectangular slots, and the second line of Trio Chart. Trio IOB has a fixed layout. Trio Glucose Bobble shows the delta when Small Line is Delta."
     )
     static let markStaleAfterHint = String(
         localized: "Mark Stale After applies to every complication: once the reading is older than this, the glucose shows -- with the reading's age, and IOB and COB show -- when the loop has not run within that time.\n\nComplications can fall behind the phone, sometimes by a lot: with the watch app closed, watchOS limits how often they refresh. The Contact Image updates with every reading, so use it if you want every reading on your watch face."
     )
     static let colorModeHint = String(
-        localized: "Color: the glucose number uses the same colors as the Trio app on your iPhone.\n\nMonochrome: the glucose number is white. This can be easier to read in the dark.\n\nThe ring and the chart line always keep their colors. Small text, like the trend arrow, is always white."
+        localized: "Color: the glucose number uses the same colors as the Trio app on your iPhone.\n\nMonochrome: the glucose number is white. This can be easier to read in the dark.\n\nThe ring and the chart line always keep their colors. Small text, like the trend arrow, is always white.\n\nTrio Glucose Bobble: Color tints the number in the reading's color, Monochrome makes it white."
     )
     static let contactImageHint = String(
         localized: "Use this when the Trio complications fall behind. Your watch only lets complications update a few times an hour, so they can show old numbers. The Contact Image does not have this limit: it changes with every new reading.\n\nTrio draws your data into the photo of a contact on your iPhone. You pick what it shows, like glucose, trend, IOB, COB or the last loop. Add that contact to a watch face with the Contacts complication."
@@ -238,11 +238,38 @@ struct WatchConfigAppleWatchView: BaseView {
                 }
             }.listRowBackground(Color.chart)
 
+            Section(header: Text("Glucose Bobble")) {
+                NavigationLink("Glucose Bobble Complication") {
+                    GlucoseBobbleComplicationSettingsView(state: state)
+                }.foregroundStyle(Color.accentColor)
+            }.listRowBackground(Color.chart)
+
             Section {
                 NavigationLink("Complication Previews") {
                     WatchComplicationPreviewsView(preview: previewState)
                 }.foregroundStyle(Color.accentColor)
             }.listRowBackground(Color.chart)
+
+            Section(
+                header: Text("Sleep Mode"),
+                footer: Text(
+                    String(
+                        localized: "This quiet window is used only until the Trio Focus Filter has reported. To add the filter, open Settings, Focus, Sleep, Add Filter, and choose Trio sleep mode with Sleep mode turned on."
+                    )
+                ),
+                content: {
+                    DatePicker(
+                        String(localized: "Quiet window start"),
+                        selection: $state.sleepQuietStart,
+                        displayedComponents: .hourAndMinute
+                    )
+                    DatePicker(
+                        String(localized: "Quiet window end"),
+                        selection: $state.sleepQuietEnd,
+                        displayedComponents: .hourAndMinute
+                    )
+                }
+            ).listRowBackground(Color.chart)
 
             Section(
                 header: Text("Contact Image"),

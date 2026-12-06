@@ -1,194 +1,56 @@
 import SwiftUI
 
 /// The "Glucose Bobble" contact image style: same ring, trend arrow and glucose number as the
-/// HUD's `CurrentGlucoseView` bobble, reusing its `Triangle` shape. Rendered by `ContactPicture`
-/// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there.
+/// HUD's `CurrentGlucoseView` bobble, reusing its `GlucoseTrendTriangle` shape. Rendered by `ContactPicture`
+/// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there. The watch complication draws it with
+/// `.insideRing`.
 struct GlucoseBobbleContactView: View {
     let glucoseText: String
     let minutesAgoText: String?
     let deltaText: String?
     let glucoseColor: Color
     let rotationDegrees: Double
+    /// The contact image keeps the arrow outside the ring; the watch complication seats it in a gap in a ring that
+    /// fills the slot.
     var trendArrowPlacement: TrendArrowPlacement = .outsideRing
-    var trend: String? = nil
-    /// Overrides the ring's angular gradient with a solid colour, e.g. to reflect loop status.
-    var ringColor: Color? = nil
-    /// Thin outline on inside-ring trend wedges (complication dark backdrop).
-    var arrowOutlineColor: Color? = nil
+    /// `.insideRing`: arrows drawn, 2 for a double and 3 for a triple trend.
+    var trendArrowCount: Int = 1
+    /// `.insideRing`: no arrow and a closed ring, for a stale reading or an unknown trend.
     var showsTrendArrow: Bool = true
+    /// `.insideRing`: fill inside the ring, as the HUD bobble's `CircleShape` has.
+    var ringFill: Color? = nil
 
-    /// Where the trend arrow sits relative to the ring. The phone contact image keeps the arrow
-    /// outside the (smaller) ring; a watch complication can use a larger ring with the arrow
-    /// orbiting inside it instead.
     enum TrendArrowPlacement {
         case outsideRing
         case insideRing
-
-        var ringDiameter: CGFloat {
-            switch self {
-            case .outsideRing: return Layout.ringDiameter
-            case .insideRing: return Layout.insideRingDiameter
-            }
-        }
-
-        var glucoseFontSize: CGFloat {
-            switch self {
-            case .outsideRing: return 66
-            case .insideRing: return 104
-            }
-        }
-
-        var secondLineFontSize: CGFloat {
-            switch self {
-            case .outsideRing: return 26
-            case .insideRing: return 54
-            }
-        }
-
-        var vStackSpacing: CGFloat {
-            switch self {
-            case .outsideRing: return 4
-            case .insideRing: return 5
-            }
-        }
-
-        var glucoseFontWeight: Font.Weight {
-            switch self {
-            case .outsideRing: return .bold
-            case .insideRing: return .medium
-            }
-        }
-
-        var glucoseFontDesign: Font.Design {
-            switch self {
-            case .outsideRing: return .rounded
-            case .insideRing: return .default
-            }
-        }
-
-        var glucoseMinimumScaleFactor: CGFloat {
-            switch self {
-            case .outsideRing: return 0.4
-            case .insideRing: return 0.5
-            }
-        }
-
-        var glucoseTextFrameWidth: CGFloat {
-            switch self {
-            case .outsideRing: return textWidth
-            case .insideRing: return 196
-            }
-        }
-
-        var secondLineTextFrameWidth: CGFloat {
-            switch self {
-            case .outsideRing: return textWidth
-            case .insideRing: return 172
-            }
-        }
-
-        var glucoseBaselineOffset: CGFloat {
-            switch self {
-            case .outsideRing: return 0
-            case .insideRing: return 5
-            }
-        }
-
-        var secondLineBaselineOffset: CGFloat {
-            switch self {
-            case .outsideRing: return 0
-            case .insideRing: return 59
-            }
-        }
-
-        var secondLineItemSpacing: CGFloat {
-            switch self {
-            case .outsideRing: return 8
-            case .insideRing: return 5
-            }
-        }
-
-        /// Centre of the ring stroke path (variant C seats the arrow on the ring).
-        var ringStrokeRadius: CGFloat {
-            ringDiameter / 2
-        }
-
-        /// Gap in the ring at the arrow, in degrees (symmetric about the arrow direction).
-        var ringGapDegrees: CGFloat {
-            switch self {
-            case .outsideRing: return 0
-            case .insideRing: return 30
-            }
-        }
-
-        /// Distance from center to the triangle's base (its innermost drawn edge). Triangle draws
-        /// from its frame's center (the tip) to one edge, so the visible arrow is triangleSize / 2
-        /// deep and its tip sits at triangleOffset.
-        var triangleBaseRadius: CGFloat {
-            switch self {
-            case .outsideRing:
-                return Layout.ringOuterRadius
-            case .insideRing:
-                let ringInnerRadius = ringDiameter / 2 - Layout.ringLineWidth / 2
-                return ringInnerRadius - Layout.triangleSize / 2
-            }
-        }
-
-        var triangleOffset: CGFloat { triangleBaseRadius + Layout.triangleSize / 2 }
-
-        var textWidth: CGFloat {
-            switch self {
-            case .outsideRing:
-                return Layout.textWidth
-            case .insideRing:
-                return 200
-            }
-        }
-
-        /// Variant C arrow geometry (mockup: 64×32 on the 256 canvas).
-        var onRingArrowDepth: CGFloat {
-            switch self {
-            case .outsideRing: return 0
-            case .insideRing: return 32
-            }
-        }
-
-        var onRingArrowHalfWidth: CGFloat {
-            switch self {
-            case .outsideRing: return 0
-            case .insideRing: return 32
-            }
-        }
-
-        var onRingArrowTipRadius: CGFloat {
-            switch self {
-            case .outsideRing: return 0
-            case .insideRing:
-                return Layout.insideRingDiameter / 2 + Layout.ringLineWidth / 2
-            }
-        }
     }
 
     enum Layout {
         static let nativeSize: CGFloat = 256
+        static let ringDiameter: CGFloat = 184
         static let ringLineWidth: CGFloat = 9
-        // Bounded by nativeSize: for the outside placement, ringOuterRadius + triangleSize must
-        // stay under nativeSize / 2 (128) or the tip gets clipped by ImageRenderer, which snapshots
-        // exactly nativeSize. 30 is close to that ceiling — it's as close to the HUD bobble's
-        // proportions as this canvas allows without also resizing the ring.
+        // Bounded by nativeSize: ringOuterRadius + triangleSize must stay under nativeSize / 2
+        // (128) or the tip gets clipped by ImageRenderer, which snapshots exactly nativeSize.
+        // 30 is close to that ceiling — it's as close to the HUD bobble's proportions as this
+        // canvas allows without also resizing the ring.
         static let triangleSize: CGFloat = 30
 
-        // Outside-ring geometry (.outsideRing): matches the HUD bobble's proportions.
-        static let ringDiameter: CGFloat = 184
         // Circle().stroke centers the stroke on the path, so the ring's outer edge sits
         // ringLineWidth / 2 past ringDiameter / 2. Offset the triangle from there, not the bare
         // radius, or it overlaps the ring.
         static var ringOuterRadius: CGFloat { ringDiameter / 2 + ringLineWidth / 2 }
+        static var triangleOffset: CGFloat { ringOuterRadius + triangleSize / 2 }
         static let textWidth: CGFloat = ringDiameter * 0.74
 
-        // Inside-ring geometry (.insideRing): a larger ring, sized so its outer edge still fits
-        // the nativeSize / 2 (128) half-canvas, leaving room for the arrow to orbit inside it.
+        // Inside-ring geometry (.insideRing, the watch complication): the ring fills the canvas, keeping the
+        // contact ring's width-to-diameter proportion, and the arrow keeps the HUD bobble's proportions
+        // (a 35-point triangle on a 130-point ring).
         static let insideRingDiameter: CGFloat = 243
+        static let insideRingLineWidth: CGFloat = 12
+        static var insideRingOuterRadius: CGFloat { insideRingDiameter / 2 + insideRingLineWidth / 2 }
+        static let insideArrowGapDegrees: Double = 30
+        static let hudTriangleSize: CGFloat = 35
+        static var insideArrowScale: CGFloat { insideRingDiameter / 130 }
     }
 
     private var triangleColor: Color {
@@ -208,10 +70,8 @@ struct GlucoseBobbleContactView: View {
 
     var body: some View {
         switch trendArrowPlacement {
-        case .outsideRing:
-            outsideRingBody
-        case .insideRing:
-            insideRingBody
+        case .outsideRing: outsideRingBody
+        case .insideRing: insideRingBody
         }
     }
 
@@ -222,188 +82,114 @@ struct GlucoseBobbleContactView: View {
             // instead of orbiting it around the ring.
             ZStack {
                 Circle()
-                    .stroke(
-                        ringColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(angularGradient),
-                        lineWidth: Layout.ringLineWidth
-                    )
-                    .frame(width: trendArrowPlacement.ringDiameter, height: trendArrowPlacement.ringDiameter)
+                    .stroke(angularGradient, lineWidth: Layout.ringLineWidth)
+                    .frame(width: Layout.ringDiameter, height: Layout.ringDiameter)
 
-                Triangle()
+                GlucoseTrendTriangle()
                     .fill(triangleColor)
                     .frame(width: Layout.triangleSize, height: Layout.triangleSize)
                     .rotationEffect(.degrees(90))
-                    .offset(x: trendArrowPlacement.triangleOffset)
+                    .offset(x: Layout.triangleOffset)
+                    // fork — the phone contact image hides its arrow for no reading or an unknown trend (TRIO-151).
                     .opacity(showsTrendArrow ? 1 : 0)
             }
             .rotationEffect(.degrees(rotationDegrees))
 
-            VStack(spacing: trendArrowPlacement.vStackSpacing) {
-                glucoseTextLine
-                secondLine
+            VStack(spacing: 4) {
+                Text(glucoseText)
+                    .font(.system(size: 66, weight: .bold, design: .rounded))
+                    .foregroundStyle(glucoseColor)
+                    .minimumScaleFactor(0.4)
+                    .lineLimit(1)
+
+                if minutesAgoText != nil || deltaText != nil {
+                    HStack(spacing: 8) {
+                        if let minutesAgoText {
+                            Text(minutesAgoText)
+                        }
+                        if let deltaText {
+                            Text(deltaText)
+                        }
+                    }
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                }
             }
-            .frame(width: trendArrowPlacement.textWidth)
+            .frame(width: Layout.textWidth)
         }
         .frame(width: Layout.nativeSize, height: Layout.nativeSize)
     }
 
     private var insideRingBody: some View {
-        let gapTrim = showsTrendArrow ? trendArrowPlacement.ringGapDegrees / 360 : 0
-        let halfGapTrim = gapTrim / 2
-
+        let halfGap = showsTrendArrow ? Layout.insideArrowGapDegrees / 2 / 360 : 0
         return ZStack {
+            if let ringFill {
+                Circle()
+                    .fill(ringFill)
+                    .frame(width: Layout.insideRingDiameter, height: Layout.insideRingDiameter)
+            }
+
+            // A ZStack, as in outsideRingBody, so the arrows orbit with the ring's gap.
             ZStack {
                 Circle()
-                    .trim(from: halfGapTrim, to: 1 - halfGapTrim)
-                    .stroke(
-                        ringColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(angularGradient),
-                        style: StrokeStyle(lineWidth: Layout.ringLineWidth, lineCap: .round)
-                    )
-                    .frame(
-                        width: trendArrowPlacement.ringDiameter,
-                        height: trendArrowPlacement.ringDiameter
-                    )
+                    .trim(from: halfGap, to: 1 - halfGap)
+                    .stroke(angularGradient, style: StrokeStyle(lineWidth: Layout.insideRingLineWidth, lineCap: .round))
+                    .frame(width: Layout.insideRingDiameter, height: Layout.insideRingDiameter)
 
                 if showsTrendArrow {
-                    insideRingArrowLayer
+                    ForEach(0 ..< max(1, min(trendArrowCount, 3)), id: \.self) { index in
+                        insideRingArrow(index: index)
+                    }
                 }
             }
             .rotationEffect(.degrees(rotationDegrees))
 
-            positionedInsideRingGlucoseText
-            positionedInsideRingSecondLine
+            VStack(spacing: -20) {
+                Text(glucoseText)
+                    .font(.system(size: 104, weight: .bold, design: .rounded))
+                    .foregroundStyle(glucoseColor)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+
+                if let insideRingSecondLine {
+                    Text(insideRingSecondLine)
+                        .font(.system(size: 54, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .frame(maxWidth: 140)
+                }
+            }
+            .frame(width: 170)
         }
         .frame(width: Layout.nativeSize, height: Layout.nativeSize)
     }
 
-    @ViewBuilder private var glucoseTextLine: some View {
-        Text(glucoseText)
-            .font(
-                .system(
-                    size: trendArrowPlacement.glucoseFontSize,
-                    weight: trendArrowPlacement.glucoseFontWeight,
-                    design: trendArrowPlacement.glucoseFontDesign
-                )
-            )
-            .foregroundStyle(glucoseColor)
-            .minimumScaleFactor(trendArrowPlacement.glucoseMinimumScaleFactor)
-            .lineLimit(1)
+    private var insideRingSecondLine: String? {
+        let parts = [minutesAgoText, deltaText].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    @ViewBuilder private var secondLine: some View {
-        if minutesAgoText != nil || deltaText != nil {
-            HStack(spacing: trendArrowPlacement.secondLineItemSpacing) {
-                if let minutesAgoText {
-                    Text(minutesAgoText)
-                }
-                if let deltaText {
-                    Text(deltaText)
-                }
-            }
-            .font(
-                .system(
-                    size: trendArrowPlacement.secondLineFontSize,
-                    weight: trendArrowPlacement.glucoseFontWeight,
-                    design: trendArrowPlacement.glucoseFontDesign
-                )
-            )
-            .foregroundStyle(.white)
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-        }
-    }
-
-    private var positionedInsideRingGlucoseText: some View {
-        glucoseTextLine
-            .frame(width: trendArrowPlacement.glucoseTextFrameWidth)
-            .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] }
-            .offset(y: trendArrowPlacement.glucoseBaselineOffset)
-    }
-
-    private var positionedInsideRingSecondLine: some View {
-        secondLine
-            .frame(width: trendArrowPlacement.secondLineTextFrameWidth)
-            .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] }
-            .offset(y: trendArrowPlacement.secondLineBaselineOffset)
-    }
-
-    @ViewBuilder private var insideRingArrowLayer: some View {
-        let depth = trendArrowPlacement.onRingArrowDepth
-        let halfWidth = trendArrowPlacement.onRingArrowHalfWidth
-        let tipRadius = trendArrowPlacement.onRingArrowTipRadius
-        let outlineColor = arrowOutlineColor ?? .black
-
-        if Self.isMultiWedgeTrend(trend) {
-            onRingWedge(
-                tipRadius: tipRadius,
-                depth: depth,
-                halfWidth: halfWidth,
-                fill: .white,
-                outline: outlineColor
-            )
-            onRingWedge(
-                tipRadius: tipRadius - depth / 2,
-                depth: depth,
-                halfWidth: halfWidth,
-                fill: .white,
-                outline: outlineColor
-            )
-        } else {
-            onRingWedge(
-                tipRadius: tipRadius,
-                depth: depth,
-                halfWidth: halfWidth,
-                fill: .white,
-                outline: outlineColor
-            )
-        }
-    }
-
-    private func onRingWedge(
-        tipRadius: CGFloat,
-        depth: CGFloat,
-        halfWidth: CGFloat,
-        fill: Color,
-        outline: Color
-    ) -> some View {
-        OnRingTrendWedge(tipRadius: tipRadius, depth: depth, halfWidth: halfWidth)
-            .fill(fill)
+    /// The HUD's 35-point triangle scaled to this ring, tip on the ring's outer edge; each further arrow of a double
+    /// or triple trend sits half an arrow further in, outlined so the arrows stay apart.
+    private func insideRingArrow(index: Int) -> some View {
+        let scale = Layout.insideArrowScale
+        // Rotated 90°, GlucoseTrendTriangle's tip sits 2.5 points right of its frame's centre and its base 17.5 left.
+        let tipFromCentre = 2.5 * scale
+        let step = (Layout.hudTriangleSize - 15) / 2 * scale
+        let centreOffset = Layout.insideRingOuterRadius - tipFromCentre - CGFloat(index) * step
+        return GlucoseTrendTriangle()
+            .fill(triangleColor)
             .overlay {
-                OnRingTrendWedge(tipRadius: tipRadius, depth: depth, halfWidth: halfWidth)
-                    .stroke(outline, lineWidth: 1.5)
+                GlucoseTrendTriangle()
+                    .stroke(ringFill ?? .black, lineWidth: 2)
             }
-    }
-
-    static func isMultiWedgeTrend(_ trend: String?) -> Bool {
-        switch trend {
-        case "DoubleUp", "DoubleDown", "TripleUp", "TripleDown":
-            return true
-        default:
-            return false
-        }
-    }
-}
-
-// Variant C wedge seated on the ring (tip at +x on the 256-unit canvas).
-private struct OnRingTrendWedge: Shape {
-    var tipRadius: CGFloat
-    var depth: CGFloat
-    var halfWidth: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let tipX = center.x + tipRadius
-        let baseX = tipX - depth
-        let controlX = baseX + depth / 3
-
-        var path = Path()
-        path.move(to: CGPoint(x: tipX, y: center.y))
-        path.addLine(to: CGPoint(x: baseX, y: center.y - halfWidth))
-        path.addQuadCurve(
-            to: CGPoint(x: baseX, y: center.y + halfWidth),
-            control: CGPoint(x: controlX, y: center.y)
-        )
-        path.closeSubpath()
-        return path
+            .frame(width: Layout.hudTriangleSize, height: Layout.hudTriangleSize)
+            .rotationEffect(.degrees(90))
+            .scaleEffect(scale)
+            .offset(x: centreOffset)
     }
 }
 
@@ -433,61 +219,4 @@ extension GlucoseBobbleContactView {
             return nil
         }
     }
-}
-
-#Preview("Outside ring (contact image)") {
-    GlucoseBobbleContactView(
-        glucoseText: "128",
-        minutesAgoText: "1m",
-        deltaText: "-6",
-        glucoseColor: .green,
-        rotationDegrees: -45,
-        trendArrowPlacement: .outsideRing
-    )
-    .frame(width: 256, height: 256)
-    .background(Color.black)
-}
-
-#Preview("Inside ring — flat") {
-    GlucoseBobbleContactView(
-        glucoseText: "128",
-        minutesAgoText: "1m",
-        deltaText: "-6",
-        glucoseColor: Color(hue: 164 / 360, saturation: 0.45, brightness: 1),
-        rotationDegrees: 0,
-        trendArrowPlacement: .insideRing,
-        arrowOutlineColor: .black
-    )
-    .frame(width: 256, height: 256)
-    .background(Color.black.opacity(0.3))
-}
-
-#Preview("Inside ring — mmol") {
-    GlucoseBobbleContactView(
-        glucoseText: "12.8",
-        minutesAgoText: "59m",
-        deltaText: "-0.6",
-        glucoseColor: Color(hue: 164 / 360, saturation: 0.45, brightness: 1),
-        rotationDegrees: 45,
-        trendArrowPlacement: .insideRing,
-        trend: "FortyFiveDown",
-        arrowOutlineColor: .black
-    )
-    .frame(width: 256, height: 256)
-    .background(Color.black.opacity(0.3))
-}
-
-#Preview("Inside ring — double up") {
-    GlucoseBobbleContactView(
-        glucoseText: "199",
-        minutesAgoText: "9m",
-        deltaText: "+7",
-        glucoseColor: Color(hue: 245 / 360, saturation: 0.45, brightness: 1),
-        rotationDegrees: -90,
-        trendArrowPlacement: .insideRing,
-        trend: "DoubleUp",
-        arrowOutlineColor: .black
-    )
-    .frame(width: 256, height: 256)
-    .background(Color.black.opacity(0.3))
 }
