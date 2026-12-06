@@ -1,12 +1,12 @@
-From 1c5b9a29db02f9e258a52daf61926db06f683f4b Mon Sep 17 00:00:00 2001
+From ab33ce1ef8f3dca67f81b26d4ea1719314a6f2fb Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 09:08:07 +0100
+Date: Sun, 6 Dec 2026 11:33:23 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-06T08:07:47Z
+Trio-Patch-Generated: 2026-12-06T10:33:00Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -28,7 +28,7 @@ Trio-Patch-Source-PatchIds:
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
  .../ComplicationState.swift                   |   68 +
- .../ComplicationViews.swift                   |  167 +-
+ .../ComplicationViews.swift                   |  173 +-
  .../Devices/WatchCGMHost.swift                |    3 +
  .../Devices/WatchHealthKitFallback.swift      |  711 ++++++
  .../Devices/WatchLinkStall.swift              |   93 +
@@ -80,9 +80,9 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationFastPathPolicyTests.swift     |   53 +
  .../ComplicationTransferAgeGateTests.swift    |   52 +
  TrioTests/SleepModeProviderTests.swift        |  187 ++
- TrioTests/WatchComplicationTests.swift        |  199 ++
+ TrioTests/WatchComplicationTests.swift        |  235 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10481 insertions(+), 117 deletions(-)
+ 57 files changed, 10523 insertions(+), 117 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -381,7 +381,7 @@ index c78e77eae..e85f7ad3b 100644
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
-index 68545fca2..046008ea2 100644
+index 68545fca2..1ed0a6d79 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
 +++ b/Trio Watch App Extension/ComplicationViews.swift	
 @@ -6,6 +6,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
@@ -449,7 +449,7 @@ index 68545fca2..046008ea2 100644
          isStale = !isPlaceholder && state.isStale(at: referenceDate)
          isLoopStale = !isPlaceholder && state.isLoopStale(at: referenceDate)
          isLoopUnknown = !isPlaceholder && state.loopDate == nil
-@@ -157,11 +169,95 @@ struct ComplicationModel {
+@@ -157,11 +169,100 @@ struct ComplicationModel {
          case .iob: return displayedState.iob
          case .gauge: return glucoseText
          case .chart,
@@ -481,6 +481,11 @@ index 68545fca2..046008ea2 100644
 +              displayedState.delta != ComplicationState.missingValue, !displayedState.delta.isEmpty
 +        else { return nil }
 +        return displayedState.delta
++    }
++
++    var bobbleTrendRotation: Double? {
++        guard !isStale, !isPlaceholder else { return nil }
++        return GlucoseBobbleContactView.trendRotationDegrees(forTrend: displayedState.trend)
 +    }
 +
 +    /// Glucose digits: grey when stale; white in monochrome (or when the rendering is not full colour); otherwise the reading's colour made lighter with the same hue.
@@ -546,7 +551,7 @@ index 68545fca2..046008ea2 100644
      var loopFreshness: ComplicationState.LoopFreshness {
          displayedState.loopFreshness(at: referenceDate)
      }
-@@ -199,8 +295,24 @@ struct ComplicationModel {
+@@ -199,8 +300,24 @@ struct ComplicationModel {
          isStale ? ageText : displayedState.plainText(for: displayedState.secondaryValue, withArrow: trendArrow.isEmpty)
      }
  
@@ -572,7 +577,7 @@ index 68545fca2..046008ea2 100644
      }
  
      var gaugeValue: Double {
-@@ -270,6 +382,8 @@ struct ComplicationCircularContent: View {
+@@ -270,6 +387,8 @@ struct ComplicationCircularContent: View {
                  iob
              case .loop:
                  loop
@@ -581,7 +586,7 @@ index 68545fca2..046008ea2 100644
              }
          }
          .fontDesign(.rounded)
-@@ -318,6 +432,45 @@ struct ComplicationCircularContent: View {
+@@ -318,6 +437,46 @@ struct ComplicationCircularContent: View {
      }
  }
  
@@ -600,11 +605,12 @@ index 68545fca2..046008ea2 100644
 +                    minutesAgoText: (model.isPlaceholder || !model.bobble.showMinutesAgo) ? nil : model.bobbleAgeText,
 +                    deltaText: model.bobbleDeltaText,
 +                    glucoseColor: model.bobbleValueColor,
-+                    rotationDegrees: GlucoseBobbleContactView.rotationDegrees(forTrend: model.isStale ? nil : model.displayedState.trend),
++                    rotationDegrees: model.bobbleTrendRotation ?? 0,
 +                    trendArrowPlacement: .insideRing,
 +                    trend: model.isStale ? nil : model.displayedState.trend,
 +                    ringColor: model.bobbleRingColor,
-+                    arrowOutlineColor: .black
++                    arrowOutlineColor: .black,
++                    showsTrendArrow: model.bobbleTrendRotation != nil
 +                )
 +                .scaleEffect(side / GlucoseBobbleContactView.Layout.nativeSize)
 +                .frame(width: side, height: side)
@@ -627,7 +633,7 @@ index 68545fca2..046008ea2 100644
  struct ComplicationCornerMain: View {
      let model: ComplicationModel
  
-@@ -336,7 +489,8 @@ struct ComplicationCornerMain: View {
+@@ -336,7 +495,8 @@ struct ComplicationCornerMain: View {
              case .gauge:
                  Text(model.cornerMainText).foregroundStyle(model.glucoseTextColor)
              case .chart,
@@ -637,7 +643,7 @@ index 68545fca2..046008ea2 100644
                  model.glucoseWithArrowText
              }
          }
-@@ -369,7 +523,8 @@ struct ComplicationCornerLabel: View {
+@@ -369,7 +529,8 @@ struct ComplicationCornerLabel: View {
                      : "COB \(model.cobText) · \(model.glucoseText)"
              )
          case .chart,
@@ -647,7 +653,7 @@ index 68545fca2..046008ea2 100644
              Text(model.cornerText)
          case .loop:
              Text("Loop \(model.loopTimeText)")
-@@ -383,7 +538,8 @@ struct ComplicationRectangularContent: View {
+@@ -383,7 +544,8 @@ struct ComplicationRectangularContent: View {
      var body: some View {
          Group {
              switch model.kind {
@@ -657,7 +663,7 @@ index 68545fca2..046008ea2 100644
                  glucose
              case .gauge:
                  gauge
-@@ -531,6 +687,7 @@ struct ComplicationInlineContent: View {
+@@ -531,6 +693,7 @@ struct ComplicationInlineContent: View {
          case .chart,
               .gauge,
               .glucose,
@@ -10404,7 +10410,7 @@ index 24e67f827..a480e2fdc 100644
          func refreshWatchSensor() {
              let cgm = fetchGlucoseManager.cgmManager
 diff --git a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-index 047954208..747a4ad0f 100644
+index ac9876ea8..c5363e3b7 100644
 --- a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
 +++ b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
 @@ -1,7 +1,7 @@
@@ -10416,7 +10422,7 @@ index 047954208..747a4ad0f 100644
  /// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there.
  struct GlucoseBobbleContactView: View {
      let glucoseText: String
-@@ -120,7 +120,7 @@ struct GlucoseBobbleContactView: View {
+@@ -121,7 +121,7 @@ struct GlucoseBobbleContactView: View {
              }
          }
  
@@ -10425,7 +10431,7 @@ index 047954208..747a4ad0f 100644
          /// from its frame's center (the tip) to one edge, so the visible arrow is triangleSize / 2
          /// deep and its tip sits at triangleOffset.
          var triangleBaseRadius: CGFloat {
-@@ -227,7 +227,7 @@ struct GlucoseBobbleContactView: View {
+@@ -228,7 +228,7 @@ struct GlucoseBobbleContactView: View {
                      )
                      .frame(width: trendArrowPlacement.ringDiameter, height: trendArrowPlacement.ringDiameter)
  
@@ -11433,7 +11439,7 @@ index 000000000..ebf00a399
 +    }
 +}
 diff --git a/TrioTests/WatchComplicationTests.swift b/TrioTests/WatchComplicationTests.swift
-index fb3f5f8b7..c4cbae522 100644
+index fb3f5f8b7..e2a76160e 100644
 --- a/TrioTests/WatchComplicationTests.swift
 +++ b/TrioTests/WatchComplicationTests.swift
 @@ -26,6 +26,10 @@ import WatchConnectivity
@@ -11447,7 +11453,7 @@ index fb3f5f8b7..c4cbae522 100644
      @Test("Stored complication settings decode") func settingsDecode() throws {
          let json = #"""
          {"watchComplicationCornerValue": "cob", "watchComplicationSecondaryValue": "loopAge",
-@@ -183,6 +187,169 @@ import WatchConnectivity
+@@ -183,6 +187,205 @@ import WatchConnectivity
          #expect(makeModel(.iob, state, at: staleDate).cornerMainText == "--")
      }
  
@@ -11459,6 +11465,42 @@ index fb3f5f8b7..c4cbae522 100644
 +        #expect(makeModel(.glucoseBobble, state, at: freshDate).glucoseWithArrow == "115→")
 +        #expect(makeModel(.glucoseBobble, state, at: staleDate).glucoseWithArrow == "--")
 +        #expect(makeModel(.glucoseBobble, state, at: staleDate).cornerMainText == "--")
++    }
++
++    @Test("The Bobble's arrow follows the trend and is gone when stale or unknown") func bobbleTrendRotation() {
++        var state = ComplicationState.sample(units: "mg/dL", date: now)
++        let staleDate = now.addingTimeInterval(TimeInterval(state.staleMinutes * 60 + 1))
++        for (trend, expected) in [("FortyFiveUp", -45.0), ("SingleDown", 90.0), ("Flat", 0.0)] {
++            state.trend = trend
++            #expect(makeModel(.glucoseBobble, state, at: now).bobbleTrendRotation == expected)
++        }
++        state.trend = "FortyFiveUp"
++        #expect(makeModel(.glucoseBobble, state, at: staleDate).bobbleTrendRotation == nil)
++        for trend in ["NotComputable", "NONE", ""] {
++            state.trend = trend
++            #expect(makeModel(.glucoseBobble, state, at: now).bobbleTrendRotation == nil)
++        }
++        state.trend = "FortyFiveUp"
++        let placeholder = ComplicationModel(
++            kind: .glucoseBobble,
++            state: state,
++            rendering: ComplicationRendering(referenceDate: now, isPlaceholder: true)
++        )
++        #expect(placeholder.bobbleTrendRotation == nil)
++    }
++
++    @Test("Only known trends have an arrow angle") func trendRotationDegrees() {
++        let expected: [(String, Double)] = [
++            ("DoubleUp", -90), ("SingleUp", -90), ("TripleUp", -90), ("FortyFiveUp", -45), ("Flat", 0),
++            ("FortyFiveDown", 45), ("DoubleDown", 90), ("SingleDown", 90), ("TripleDown", 90)
++        ]
++        for (trend, degrees) in expected {
++            #expect(GlucoseBobbleContactView.trendRotationDegrees(forTrend: trend) == degrees)
++        }
++        for trend in [nil, "NONE", "NotComputable", "RateOutOfRange", "NOT COMPUTABLE", "RATE OUT OF RANGE"] {
++            #expect(GlucoseBobbleContactView.trendRotationDegrees(forTrend: trend) == nil)
++        }
++        #expect(GlucoseBobbleContactView.rotationDegrees(forTrend: "NotComputable") == 0)
 +    }
 +
 +    @Test("The Bobble's age is floored and never negative") func bobbleAgeBoundaries() {
@@ -11617,7 +11659,7 @@ index fb3f5f8b7..c4cbae522 100644
      @Test("Slot text follows the chosen value") func slotText() {
          var state = ComplicationState.sample(units: "mmol/L", date: now)
          state.trend = "FortyFiveUp"
-@@ -379,6 +546,38 @@ import WatchConnectivity
+@@ -379,6 +582,38 @@ import WatchConnectivity
          #expect(arrows(unknown.cornerMainText + unknown.cornerText) == 0)
      }
  

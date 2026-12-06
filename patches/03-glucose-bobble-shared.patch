@@ -1,12 +1,12 @@
-From 8195adb68dee24b9ce0046ae4a3034558c101703 Mon Sep 17 00:00:00 2001
+From e4300eabc17dc037823a5cc00b31453564e6be0d Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sat, 14 Nov 2026 00:08:35 +0100
+Date: Sun, 6 Dec 2026 11:28:24 +0100
 Subject: [PATCH] feat: glucose-bobble-shared
 
 Trio-Patch-Source-Branch: feature/glucose-bobble-shared
 Trio-Patch-Base: 968c359ecbc9dcb754ec387947246388768a6193
 Trio-Patch-Feature-Tip: 0d209e37c6e9e031fbb9b3906f7bf14feee8309c
-Trio-Patch-Generated: 2026-11-13T23:08:24Z
+Trio-Patch-Generated: 2026-12-06T10:28:15Z
 Trio-Patch-Source-Commits:
  03f1519f025ccfbcb0edc744766d8bd32cc9ac5b Make the Glucose Bobble view shareable with other targets
  846a186d1af3deaa5a9ef91be188bd0f8cfaab6c Let the Glucose Bobble place its trend arrow inside the ring
@@ -28,10 +28,10 @@ Trio-Patch-Source-PatchIds:
  e95afc096bfdf77c712994bc7262acd335b9479f
 ---
  .../Home/View/Header/CurrentGlucoseView.swift |  15 -
- .../ContactImage/ContactPicture.swift         |  19 +-
- .../GlucoseBobbleContactView.swift            | 457 ++++++++++++++++--
+ .../ContactImage/ContactPicture.swift         |  26 +-
+ .../GlucoseBobbleContactView.swift            | 463 ++++++++++++++++--
  Trio/Sources/Views/Triangle.swift             |  17 +
- 4 files changed, 444 insertions(+), 64 deletions(-)
+ 4 files changed, 453 insertions(+), 68 deletions(-)
  create mode 100644 Trio/Sources/Views/Triangle.swift
 
 diff --git a/Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift b/Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift
@@ -61,13 +61,15 @@ index 8e91cdccd..94a0108db 100644
      @Environment(\.colorScheme) var colorScheme
  
 diff --git a/Trio/Sources/Services/ContactImage/ContactPicture.swift b/Trio/Sources/Services/ContactImage/ContactPicture.swift
-index b24a5b3f3..9887b23c2 100644
+index d5d1ccf38..ab9bab457 100644
 --- a/Trio/Sources/Services/ContactImage/ContactPicture.swift
 +++ b/Trio/Sources/Services/ContactImage/ContactPicture.swift
-@@ -317,24 +317,7 @@ struct ContactPicture: View {
+@@ -310,34 +310,13 @@ struct ContactPicture: View {
+         )
+     }
  
-     // Matches CurrentGlucoseView's onChange(of: glucose.last?.directionEnum) mapping.
-     private static func rotationDegrees(for direction: BloodGlucose.Direction?) -> Double {
+-    // Matches CurrentGlucoseView's onChange(of: glucose.last?.directionEnum) mapping.
+-    private static func rotationDegrees(for direction: BloodGlucose.Direction?) -> Double {
 -        switch direction {
 -        case .doubleUp,
 -             .singleUp,
@@ -86,15 +88,33 @@ index b24a5b3f3..9887b23c2 100644
 -        default:
 -            return 0
 -        }
-+        GlucoseBobbleContactView.rotationDegrees(forTrend: direction?.rawValue)
-     }
- 
+-    }
+-
      private static func makeGlucoseBobbleImage(
+         contact: ContactImageEntry,
+         state: ContactImageState,
+         pixelSize: CGFloat
+     ) -> UIImage {
+         let hasReading = state.glucose != nil
++        let rotation = hasReading ? GlucoseBobbleContactView.trendRotationDegrees(forTrend: state.direction?.rawValue) : nil
+         let view = GlucoseBobbleContactView(
+             glucoseText: state.glucose ?? "– –",
+             minutesAgoText: hasReading && contact.bobbleShowMinutesAgo
+@@ -346,7 +325,8 @@ struct ContactPicture: View {
+             glucoseColor: hasReading
+                 ? (contact.colorMode == .color ? dynamicGlucoseColor(for: state) : .white)
+                 : .loopGray,
+-            rotationDegrees: rotationDegrees(for: state.direction)
++            rotationDegrees: rotation ?? 0,
++            showsTrendArrow: rotation != nil
+         )
+ 
+         let renderer = ImageRenderer(content: view)
 diff --git a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-index f1322b5c5..047954208 100644
+index f1322b5c5..ac9876ea8 100644
 --- a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
 +++ b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-@@ -9,23 +9,185 @@ struct GlucoseBobbleContactView: View {
+@@ -9,23 +9,186 @@ struct GlucoseBobbleContactView: View {
      let deltaText: String?
      let glucoseColor: Color
      let rotationDegrees: Double
@@ -104,6 +124,7 @@ index f1322b5c5..047954208 100644
 +    var ringColor: Color? = nil
 +    /// Thin outline on inside-ring trend wedges (complication dark backdrop).
 +    var arrowOutlineColor: Color? = nil
++    var showsTrendArrow: Bool = true
 +
 +    /// Where the trend arrow sits relative to the ring. The phone contact image keeps the arrow
 +    /// outside the (smaller) ring; a watch complication can use a larger ring with the arrow
@@ -286,7 +307,7 @@ index f1322b5c5..047954208 100644
      }
  
      private var triangleColor: Color {
-@@ -44,47 +206,280 @@ struct GlucoseBobbleContactView: View {
+@@ -44,47 +207,287 @@ struct GlucoseBobbleContactView: View {
      }
  
      var body: some View {
@@ -319,6 +340,7 @@ index f1322b5c5..047954208 100644
                      .rotationEffect(.degrees(90))
 -                    .offset(x: Layout.triangleOffset)
 +                    .offset(x: trendArrowPlacement.triangleOffset)
++                    .opacity(showsTrendArrow ? 1 : 0)
              }
              .rotationEffect(.degrees(rotationDegrees))
  
@@ -342,19 +364,17 @@ index f1322b5c5..047954208 100644
 -                    .foregroundStyle(.white)
 -                    .minimumScaleFactor(0.5)
 -                    .lineLimit(1)
--                }
 +            VStack(spacing: trendArrowPlacement.vStackSpacing) {
 +                glucoseTextLine
 +                secondLine
-             }
--            .frame(width: Layout.textWidth)
++            }
 +            .frame(width: trendArrowPlacement.textWidth)
-         }
-         .frame(width: Layout.nativeSize, height: Layout.nativeSize)
-     }
++        }
++        .frame(width: Layout.nativeSize, height: Layout.nativeSize)
++    }
 +
 +    private var insideRingBody: some View {
-+        let gapTrim = trendArrowPlacement.ringGapDegrees / 360
++        let gapTrim = showsTrendArrow ? trendArrowPlacement.ringGapDegrees / 360 : 0
 +        let halfGapTrim = gapTrim / 2
 +
 +        return ZStack {
@@ -370,15 +390,18 @@ index f1322b5c5..047954208 100644
 +                        height: trendArrowPlacement.ringDiameter
 +                    )
 +
-+                insideRingArrowLayer
-+            }
++                if showsTrendArrow {
++                    insideRingArrowLayer
+                 }
+             }
+-            .frame(width: Layout.textWidth)
 +            .rotationEffect(.degrees(rotationDegrees))
 +
 +            positionedInsideRingGlucoseText
 +            positionedInsideRingSecondLine
-+        }
-+        .frame(width: Layout.nativeSize, height: Layout.nativeSize)
-+    }
+         }
+         .frame(width: Layout.nativeSize, height: Layout.nativeSize)
+     }
 +
 +    @ViewBuilder private var glucoseTextLine: some View {
 +        Text(glucoseText)
@@ -515,6 +538,10 @@ index f1322b5c5..047954208 100644
 +extension GlucoseBobbleContactView {
 +    // Keyed on raw direction strings so targets without the phone's BloodGlucose model can share it.
 +    static func rotationDegrees(forTrend trend: String?) -> Double {
++        trendRotationDegrees(forTrend: trend) ?? 0
++    }
++
++    static func trendRotationDegrees(forTrend trend: String?) -> Double? {
 +        switch trend {
 +        case "DoubleUp",
 +             "SingleUp",
@@ -531,7 +558,7 @@ index f1322b5c5..047954208 100644
 +             "TripleDown":
 +            return 90
 +        default:
-+            return 0
++            return nil
 +        }
 +    }
 +}
