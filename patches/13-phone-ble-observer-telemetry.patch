@@ -1,12 +1,12 @@
-From 47c0ee4e140e453da8c3dfaf65d9ab552aa90acd Mon Sep 17 00:00:00 2001
+From 34e59d028b662ff7e8aab927ac522fe3b3599524 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 03:45:56 +0100
+Date: Sun, 6 Dec 2026 07:15:35 +0100
 Subject: [PATCH] feat: phone-ble-observer-telemetry
 
 Trio-Patch-Source-Branch: hstack/13
 Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 344c2c0ceb65238fbc0fc258728783f3884ac142
-Trio-Patch-Generated: 2026-12-06T02:45:48Z
+Trio-Patch-Feature-Tip: 5d16921bed7beeb81c028bb29fcce73196b94746
+Trio-Patch-Generated: 2026-12-06T06:15:27Z
 Trio-Patch-Source-Commits:
  433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
  baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
@@ -14,9 +14,9 @@ Trio-Patch-Source-Commits:
  f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
  eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
  a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 59451a54df8c221b72f58820e0701e7bc66662c5 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
- 1284e2c7ab1d6d627db590936a0cdcb5ae4bf6d6 feat: watch-session-crash-guard
- 344c2c0ceb65238fbc0fc258728783f3884ac142 feat: phone-ble-observer-telemetry
+ 30313220988272a8e205d04fe6d95e13daf4e04a feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 0cbf2606113f169bf155791abe1cce58c1d07316 feat: watch-session-crash-guard
+ 5d16921bed7beeb81c028bb29fcce73196b94746 feat: phone-ble-observer-telemetry
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
@@ -25,7 +25,7 @@ Trio-Patch-Source-PatchIds:
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 5ee958ea38d66bc5d08d3abc255711893cae1eef
+ 0b61f9fd738dce177971766ecd2eb26107edf8fc
  0e451418c463ad17682bda785df648e0892d9781
  5d2e2b24674b6e763a152615dc7d20dea086dc5c
 ---

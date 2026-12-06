@@ -75,6 +75,15 @@ role = "author"
 started_at = "2026-12-06T02:31:23+00:00"
 orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
 
+[[sessions]]
+host = "claude-code"
+ref = "7a295205-d179-43b6-96c2-1005d011d5db"
+model_family = "claude"
+started = 2026-12-06
+role = "author"
+started_at = "2026-12-06T02:50:49+00:00"
+orchestrator = "13f011d0-916a-4dce-a18b-c7c55ac86bd7"
+
 [[reviews]]
 run_id = "e5867f8d-26d2-45c5-9fe7-4d9f14679b83"
 model_family = "codex"

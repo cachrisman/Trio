@@ -1,12 +1,12 @@
-From 95f908ff8c76c313c4c94b2459700e71382d09e7 Mon Sep 17 00:00:00 2001
+From 38e35048676aeb992e3485f772a2987360b2d089 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 03:45:25 +0100
+Date: Sun, 6 Dec 2026 07:15:04 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 59451a54df8c221b72f58820e0701e7bc66662c5
-Trio-Patch-Generated: 2026-12-06T02:45:08Z
+Trio-Patch-Feature-Tip: 30313220988272a8e205d04fe6d95e13daf4e04a
+Trio-Patch-Generated: 2026-12-06T06:14:46Z
 Trio-Patch-Source-Commits:
  433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
  baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
@@ -14,7 +14,7 @@ Trio-Patch-Source-Commits:
  f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
  eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
  a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 59451a54df8c221b72f58820e0701e7bc66662c5 feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
+ 30313220988272a8e205d04fe6d95e13daf4e04a feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  efaa70377dc47f20c493d15a726090aa5985f291
@@ -23,7 +23,7 @@ Trio-Patch-Source-PatchIds:
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 5ee958ea38d66bc5d08d3abc255711893cae1eef
+ 0b61f9fd738dce177971766ecd2eb26107edf8fc
 ---
  .../App/TrioWatchApp.swift                    |   33 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
@@ -37,7 +37,9 @@ Trio-Patch-Source-PatchIds:
  .../Helper/WatchLogger+Legacy.swift           |   18 +
  .../Helper/WatchResidentTelemetry.swift       |  140 ++
  .../Helper/WatchTelemetryRing.swift           |  324 +++
+ Trio Watch App Extension/Info.plist           |    4 +
  .../State/WatchState.swift                    |  176 +-
+ .../TrioWatchApp.entitlements                 |    4 +
  .../Diagnostics/WatchDiagnosticsView.swift    |  944 ++++++++
  .../Views/Main/TrioMainWatchView.swift        |  128 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
@@ -79,7 +81,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  167 ++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 54 files changed, 10064 insertions(+), 93 deletions(-)
+ 56 files changed, 10072 insertions(+), 93 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -627,7 +629,7 @@ index c47e36b98..efdb4bae7 100644
              case .unreliableData:
 diff --git a/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
 new file mode 100644
-index 000000000..a9c386f62
+index 000000000..d64a73ea8
 --- /dev/null
 +++ b/Trio Watch App Extension/Devices/WatchHealthKitFallback.swift	
 @@ -0,0 +1,596 @@
@@ -804,7 +806,7 @@ index 000000000..a9c386f62
 +        self.store = store
 +        let launchContext = launchContext
 +        let query = HKObserverQuery(sampleType: sampleType, predicate: nil) {
-+            [weak self] @Sendable _, completionHandler, error in
++            @Sendable [weak self] _, completionHandler, error in
 +            let fireId = UUID()
 +            let enteredAtUptime = ProcessInfo.processInfo.systemUptime
 +            let launchContextFields = launchContext.fields()
@@ -2273,6 +2275,20 @@ index 000000000..e813567f1
 +        return String(rest.prefix { $0 != " " })
 +    }
 +}
+diff --git a/Trio Watch App Extension/Info.plist b/Trio Watch App Extension/Info.plist
+index 2e5c1cf99..023593387 100644
+--- a/Trio Watch App Extension/Info.plist	
++++ b/Trio Watch App Extension/Info.plist	
+@@ -8,5 +8,9 @@
+ 	</array>
+ 	<key>AppGroupID</key>
+ 	<string>$(APP_GROUP_ID)</string>
++	<key>NSHealthShareUsageDescription</key>
++	<string>Trio reads your blood glucose data to keep the watch complication current when wireless sync is unavailable.</string>
++	<key>NSHealthUpdateUsageDescription</key>
++	<string>Trio may save blood glucose readings to Apple Health to keep your health data synchronized.</string>
+ </dict>
+ </plist>
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
 index 557a3b3b2..2a8dd5d24 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
@@ -2589,6 +2605,21 @@ index 557a3b3b2..2a8dd5d24 100644
      }
  
      private func complicationHistory(until end: Date) -> [ComplicationPoint] {
+diff --git a/Trio Watch App Extension/TrioWatchApp.entitlements b/Trio Watch App Extension/TrioWatchApp.entitlements
+index 1f5229716..d067f55ad 100644
+--- a/Trio Watch App Extension/TrioWatchApp.entitlements	
++++ b/Trio Watch App Extension/TrioWatchApp.entitlements	
+@@ -2,6 +2,10 @@
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
++	<key>com.apple.developer.healthkit</key>
++	<true/>
++	<key>com.apple.developer.healthkit.background-delivery</key>
++	<true/>
+ 	<key>com.apple.security.application-groups</key>
+ 	<array>
+ 		<string>$(APP_GROUP_ID)</string>
 diff --git a/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift
 new file mode 100644
 index 000000000..49cdd1447
