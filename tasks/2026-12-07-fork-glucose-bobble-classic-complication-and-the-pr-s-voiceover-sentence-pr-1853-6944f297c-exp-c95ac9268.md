@@ -102,6 +102,14 @@ verdict = "pass"
 reviewed_commit = "133d054654ca3c550dccb05a04ef09f52eda8cc6"
 reviewed_paths = ["Trio Watch App Extension/ComplicationViews.swift", "Trio Watch Complication/TrioWatchComplication.swift", "Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift", "Trio Watch App Extension/State/WatchState.swift", "TrioTests/WatchComplicationTests.swift", "Trio Watch App Tests/Unit Tests.swift"]
 recorded_at = "2026-12-07T07:11:08+00:00"
+
+[[reviews]]
+run_id = "bb72bfba-e0b7-4501-bbf3-55e285c15a61"
+model_family = "codex"
+verdict = "pass"
+reviewed_commit = "d869b0c37cc0e37ac792b9d8dd67391056de3e7d"
+reviewed_paths = ["Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift"]
+recorded_at = "2026-12-07T08:21:07+00:00"
 +++
 
 ## Intent
@@ -121,3 +129,6 @@ The fork's own changes on top of the PR stay as they are: the static trend-rotat
 - Ported 6944f297c, c95ac9268, ebae14590 and 7f3c46030 as feature commit d869b0c37, folded into patch 09. The three bobble complications are Trio Glucose Bobble, Trio Glucose Bobble Classic (HUD arrow) and Trio Glucose Bobble Small Arrow (the contact image's arrow).
 - **Fork wiring:** the Classic and Small Arrow use the upstream TrioGlucoseProvider and reloader, not the Bobble's own provider and gates. A Bobble settings change reloads them through WatchState.bobbleSettingsUpstreamKinds, which was review round 1's MEDIUM.
 - **Deferred LOW:** the phone's complication preview screen draws the new kinds with the default Bobble settings, so it shows the reading age even when Show Reading Age is off.
+
+
+- **89911b3dd** (feature commit a701eea1f, folded into patch 09): keeps the Classic's and the Small Arrow's arrow inside the slot. codex-work review PASSED. Not in build 247.

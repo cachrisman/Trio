@@ -1,12 +1,12 @@
-From 196b1d597b65f73151434450a1b9f9c2a6879817 Mon Sep 17 00:00:00 2001
+From 8235412a0f2d92108047ffab8b539146a9c8b706 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Mon, 7 Dec 2026 08:11:39 +0100
+Date: Mon, 7 Dec 2026 09:21:41 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-07T07:11:19Z
+Trio-Patch-Generated: 2026-12-07T08:21:20Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -66,7 +66,7 @@ Trio-Patch-Source-PatchIds:
  ...lucoseBobbleComplicationSettingsView.swift |  121 +
  .../View/WatchConfigAppleWatchView.swift      |   31 +-
  .../WatchConfig/WatchConfigStateModel.swift   |   27 +
- .../GlucoseBobbleContactView.swift            |  575 ++---
+ .../GlucoseBobbleContactView.swift            |  578 ++---
  .../SleepMode/SleepModeProvider+Shared.swift  |    7 +
  .../SleepMode/SleepModeProvider.swift         |  147 ++
  .../WatchManager/AppleWatchManager.swift      |  175 +-
@@ -82,7 +82,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  343 +++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10916 insertions(+), 480 deletions(-)
+ 57 files changed, 10919 insertions(+), 480 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -10503,10 +10503,10 @@ index 24e67f827..a480e2fdc 100644
          func refreshWatchSensor() {
              let cgm = fetchGlucoseManager.cgmManager
 diff --git a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-index ac9876ea8..66ce4b5c7 100644
+index ac9876ea8..72dcfee3f 100644
 --- a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
 +++ b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-@@ -1,194 +1,86 @@
+@@ -1,194 +1,83 @@
  import SwiftUI
  
  /// The "Glucose Bobble" contact image style: same ring, trend arrow and glucose number as the
@@ -10738,24 +10738,21 @@ index ac9876ea8..66ce4b5c7 100644
 +        static let fittedScale: CGFloat = 126 / 87.5
 +        static var fittedRingDiameter: CGFloat { 130 * fittedScale }
 +        static var fittedRingLineWidth: CGFloat { 6 * fittedScale }
-+        static var fittedTriangleSize: CGFloat { 35 * fittedScale }
 +        static var fittedTriangleOffset: CGFloat { 85 * fittedScale }
 +
 +        // Fitted-outside-ring geometry (.outsideRingFittedSmallArrow, the Small Arrow watch complication): the contact image's ring
 +        // and arrow (a 184-point ring, a 9-point stroke and a 30-point arrow, whose arrow is shorter relative to its
 +        // ring than the HUD's 35 on 130), scaled so the tip reaches 126 of the canvas's 128, leaving 2 points so the
-+        // slot's circular mask doesn't shave the tip. In the contact image's units the tip is 113.64 from the centre:
-+        // triangleOffset 111.5, plus 30 × 2.5 / 35, because the rotated triangle's tip sits 2.5/35 of its size right
-+        // of its frame's centre.
-+        static let smallArrowScale: CGFloat = 126 / 113.64
++        // slot's circular mask doesn't shave the tip. At the contact image's 30-point frame the tip sits at the frame's
++        // centre, so in the contact image's units the tip is at triangleOffset, 111.5 from the centre.
++        static let smallArrowScale: CGFloat = 126 / 111.5
 +        static var smallArrowRingDiameter: CGFloat { ringDiameter * smallArrowScale }
 +        static var smallArrowRingLineWidth: CGFloat { ringLineWidth * smallArrowScale }
-+        static var smallArrowTriangleSize: CGFloat { triangleSize * smallArrowScale }
 +        static var smallArrowTriangleOffset: CGFloat { triangleOffset * smallArrowScale }
      }
  
      private var triangleColor: Color {
-@@ -208,10 +100,10 @@ struct GlucoseBobbleContactView: View {
+@@ -208,10 +97,10 @@ struct GlucoseBobbleContactView: View {
  
      var body: some View {
          switch trendArrowPlacement {
@@ -10770,7 +10767,7 @@ index ac9876ea8..66ce4b5c7 100644
          }
      }
  
-@@ -222,188 +114,196 @@ struct GlucoseBobbleContactView: View {
+@@ -222,188 +111,202 @@ struct GlucoseBobbleContactView: View {
              // instead of orbiting it around the ring.
              ZStack {
                  Circle()
@@ -10931,7 +10928,8 @@ index ac9876ea8..66ce4b5c7 100644
 +    private struct FittedGeometry {
 +        let ringDiameter: CGFloat
 +        let ringLineWidth: CGFloat
-+        let triangleSize: CGFloat
++        let triangleNativeSize: CGFloat
++        let arrowScale: CGFloat
 +        let triangleOffset: CGFloat
 +        let glucoseFontSize: CGFloat
 +        let glucoseMaxWidth: CGFloat
@@ -10941,7 +10939,8 @@ index ac9876ea8..66ce4b5c7 100644
 +        static let hud = FittedGeometry(
 +            ringDiameter: Layout.fittedRingDiameter,
 +            ringLineWidth: Layout.fittedRingLineWidth,
-+            triangleSize: Layout.fittedTriangleSize,
++            triangleNativeSize: 35,
++            arrowScale: Layout.fittedScale,
 +            triangleOffset: Layout.fittedTriangleOffset,
 +            glucoseFontSize: 72,
 +            glucoseMaxWidth: 136,
@@ -10957,7 +10956,8 @@ index ac9876ea8..66ce4b5c7 100644
 +        static let smallArrow = FittedGeometry(
 +            ringDiameter: Layout.smallArrowRingDiameter,
 +            ringLineWidth: Layout.smallArrowRingLineWidth,
-+            triangleSize: Layout.smallArrowTriangleSize,
++            triangleNativeSize: Layout.triangleSize,
++            arrowScale: Layout.smallArrowScale,
 +            triangleOffset: Layout.smallArrowTriangleOffset,
 +            glucoseFontSize: 78,
 +            glucoseMaxWidth: 148,
@@ -11008,10 +11008,13 @@ index ac9876ea8..66ce4b5c7 100644
 +            ZStack {
 +                // One arrow for every trend, as the HUD draws; the ring goes on top so the arrow's base sits under it.
 +                if showsTrendArrow {
++                    // GlucoseTrendTriangle places its tip 15 points from the frame's edge regardless of the frame's
++                    // size, so the arrow is drawn at its native size and scaled, as insideRingArrow does.
 +                    GlucoseTrendTriangle()
 +                        .fill(triangleColor)
-+                        .frame(width: geometry.triangleSize, height: geometry.triangleSize)
++                        .frame(width: geometry.triangleNativeSize, height: geometry.triangleNativeSize)
 +                        .rotationEffect(.degrees(90))
++                        .scaleEffect(geometry.arrowScale)
 +                        .offset(x: geometry.triangleOffset)
 +                }
  
@@ -11110,7 +11113,7 @@ index ac9876ea8..66ce4b5c7 100644
      }
  }
  
-@@ -434,60 +334,3 @@ extension GlucoseBobbleContactView {
+@@ -434,60 +337,3 @@ extension GlucoseBobbleContactView {
          }
      }
  }

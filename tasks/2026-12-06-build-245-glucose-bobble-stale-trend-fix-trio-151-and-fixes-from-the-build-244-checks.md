@@ -6,8 +6,8 @@ status = "open"
 kind = "project"
 source = "human"
 created = 2026-12-06
-updated = 2026-12-06
-touched = 2026-12-06
+updated = 2026-12-07
+touched = 2026-12-07
 tags = ["build", "testflight", "watch"]
 
 [[acceptance]]
@@ -62,3 +62,10 @@ Trio 1.0.2 (246) was built from dev 556ee3eac, uploaded to TestFlight, and recor
 - **TRIO-158:** the Glucose Bobble draws exactly as upstream PR #1853 at 03cf563b8, and the Background and Ring options are removed.
 
 Each task's on-watch AC is the operator's to check on this build.
+
+
+## Build 247 (2026-12-07)
+
+Trio 1.0.2 (247) was built from dev 1cec50290, uploaded to TestFlight, and recorded as release trio-v1.0.2-247-localCI. The first attempt failed at codesign (errSecInternalComponent on 7 of 25 signs, mid-archive); the retry succeeded in 37m 18s. The upstream/dev merge was skipped: an uncommitted project.pbxproj change from testing the PR blocked it, and the operator then had it discarded. Upstream's #1842, #1822 and #1694 come with the next build.
+
+It carries TRIO-159: the Glucose Bobble Classic (HUD arrow) and Small Arrow complications, and the VoiceOver HUD sentence. Build 247 predates 89911b3dd, so its Classic arrow can run past the slot's edge.
