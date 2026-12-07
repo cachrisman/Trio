@@ -1,12 +1,12 @@
-From f889e3169242bd548219482653214d04075e6481 Mon Sep 17 00:00:00 2001
+From 196b1d597b65f73151434450a1b9f9c2a6879817 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 22:35:03 +0100
+Date: Mon, 7 Dec 2026 08:11:39 +0100
 Subject: [PATCH] feat: watch-g7
 
 Trio-Patch-Source-Branch: hstack/09
 Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
 Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-06T21:34:45Z
+Trio-Patch-Generated: 2026-12-07T07:11:19Z
 Trio-Patch-Source-Commits:
  917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
  78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
@@ -28,7 +28,7 @@ Trio-Patch-Source-PatchIds:
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
  .../ComplicationState.swift                   |   77 +
- .../ComplicationViews.swift                   |  148 +-
+ .../ComplicationViews.swift                   |  237 +-
  .../Devices/WatchCGMHost.swift                |    3 +
  .../Devices/WatchHealthKitFallback.swift      |  711 ++++++
  .../Devices/WatchLinkStall.swift              |   93 +
@@ -38,7 +38,7 @@ Trio-Patch-Source-PatchIds:
  .../Helper/WatchResidentTelemetry.swift       |  140 ++
  .../Helper/WatchTelemetryRing.swift           |  324 +++
  Trio Watch App Extension/Info.plist           |    4 +
- .../State/WatchState.swift                    |  184 +-
+ .../State/WatchState.swift                    |  191 +-
  .../TrioWatchApp.entitlements                 |    4 +
  .../Diagnostics/WatchDiagnosticsView.swift    | 1035 +++++++++
  .../Views/Glucose/GlucoseTrendView.swift      |   45 +-
@@ -47,10 +47,10 @@ Trio-Patch-Source-PatchIds:
  .../WatchGlucoseHistoryStore.swift            |  251 ++
  .../ComplicationLogTests.swift                |  226 ++
  .../ComplicationReloadGateTests.swift         |  702 ++++++
- Trio Watch App Tests/Unit Tests.swift         | 1278 ++++++++++
+ Trio Watch App Tests/Unit Tests.swift         | 1290 +++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  181 ++
- .../TrioWatchComplication.swift               |   13 +-
+ .../TrioWatchComplication.swift               |   23 +-
  Trio Watch Shared/ComplicationLogBuffer.swift |  520 +++++
  .../GlucoseComplicationSnapshot.swift         |   96 +
  .../TrioComplicationDataStore.swift           | 2062 +++++++++++++++++
@@ -66,7 +66,7 @@ Trio-Patch-Source-PatchIds:
  ...lucoseBobbleComplicationSettingsView.swift |  121 +
  .../View/WatchConfigAppleWatchView.swift      |   31 +-
  .../WatchConfig/WatchConfigStateModel.swift   |   27 +
- .../GlucoseBobbleContactView.swift            |  475 +---
+ .../GlucoseBobbleContactView.swift            |  575 ++---
  .../SleepMode/SleepModeProvider+Shared.swift  |    7 +
  .../SleepMode/SleepModeProvider.swift         |  147 ++
  .../WatchManager/AppleWatchManager.swift      |  175 +-
@@ -80,9 +80,9 @@ Trio-Patch-Source-PatchIds:
  .../ComplicationFastPathPolicyTests.swift     |   53 +
  .../ComplicationTransferAgeGateTests.swift    |   52 +
  TrioTests/SleepModeProviderTests.swift        |  187 ++
- TrioTests/WatchComplicationTests.swift        |  266 +++
+ TrioTests/WatchComplicationTests.swift        |  343 +++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10614 insertions(+), 487 deletions(-)
+ 57 files changed, 10916 insertions(+), 480 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -397,34 +397,46 @@ index c78e77eae..0fb9beccd 100644
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
-index 68545fca2..f8780398d 100644
+index 68545fca2..b2b5cf598 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
 +++ b/Trio Watch App Extension/ComplicationViews.swift	
-@@ -6,6 +6,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
+@@ -6,6 +6,9 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
      case iob
      case chart
      case loop
 +    case glucoseBobble
++    case glucoseBobbleClassic
++    case glucoseBobbleSmallArrow
  
      var id: String { rawValue }
  
-@@ -16,6 +17,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
+@@ -16,6 +19,9 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
          case .iob: return "TrioIobComplication"
          case .chart: return "TrioChartComplication"
          case .loop: return "TrioLoopComplication"
 +        case .glucoseBobble: return TrioComplicationDataStore.glucoseBobbleComplicationKind
++        case .glucoseBobbleClassic: return "TrioGlucoseBobbleClassicComplication"
++        case .glucoseBobbleSmallArrow: return "TrioGlucoseBobbleSmallArrowComplication"
          }
      }
  
-@@ -26,6 +28,7 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
+@@ -26,6 +32,15 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
          case .iob: return String(localized: "Trio IOB", comment: "Name of the insulin on board watch complication")
          case .chart: return String(localized: "Trio Chart", comment: "Name of the glucose chart watch complication")
          case .loop: return String(localized: "Trio Loop", comment: "Name of the loop status watch complication")
 +        case .glucoseBobble: return String(localized: "Trio Glucose Bobble", comment: "Name of the glucose bobble watch complication")
++        case .glucoseBobbleClassic: return String(
++                localized: "Trio Glucose Bobble Classic",
++                comment: "Name of the classic glucose bobble watch complication"
++            )
++        case .glucoseBobbleSmallArrow: return String(
++                localized: "Trio Glucose Bobble Small Arrow",
++                comment: "Name of the small-arrow glucose bobble watch complication"
++            )
          }
      }
  
-@@ -56,11 +59,17 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
+@@ -56,11 +71,29 @@ enum ComplicationKind: String, CaseIterable, Identifiable {
                  localized: "Shows if Trio is looping. Green: looped in the last 5 minutes. Yellow: up to 10 minutes ago. Red: longer ago. Below is the time of the last loop.",
                  comment: "Description of the loop status watch complication"
              )
@@ -433,16 +445,28 @@ index 68545fca2..f8780398d 100644
 +                localized: "Glucose in a ring with the trend arrow, the delta and the reading's age. Circular slots only. Uses Color Mode, Small Line (Delta) and Mark Stale After.",
 +                comment: "Description of the glucose bobble watch complication"
 +            )
++        case .glucoseBobbleClassic:
++            return String(
++                localized: "Glucose inside a full ring with the trend arrow outside it, as on Trio's Home screen, and the reading's age and delta below. Circular slots only. The delta shows when Small Line is Delta.",
++                comment: "Description of the classic glucose bobble watch complication"
++            )
++        case .glucoseBobbleSmallArrow:
++            return String(
++                localized: "Glucose inside a full ring with a small trend arrow outside it, as in Trio's glucose bobble contact image, and the reading's age and delta below. Circular slots only. The delta shows when Small Line is Delta.",
++                comment: "Description of the small-arrow glucose bobble watch complication"
++            )
          }
      }
  
      var slots: [ComplicationSlot] {
          switch self {
-+        case .glucoseBobble: return [.circular]
++        case .glucoseBobble,
++             .glucoseBobbleClassic,
++             .glucoseBobbleSmallArrow: return [.circular]
          case .chart: return [.rectangular]
          case .gauge: return [.corner, .circular, .rectangular]
          case .glucose,
-@@ -81,6 +90,7 @@ struct ComplicationRendering {
+@@ -81,6 +114,7 @@ struct ComplicationRendering {
      var referenceDate: Date
      var isPlaceholder = false
      var fullColor = true
@@ -450,7 +474,7 @@ index 68545fca2..f8780398d 100644
  }
  
  struct ComplicationModel {
-@@ -98,12 +108,14 @@ struct ComplicationModel {
+@@ -98,12 +132,14 @@ struct ComplicationModel {
      let isPlaceholder: Bool
      let referenceDate: Date
      let fullColor: Bool
@@ -465,13 +489,15 @@ index 68545fca2..f8780398d 100644
          isStale = !isPlaceholder && state.isStale(at: referenceDate)
          isLoopStale = !isPlaceholder && state.isLoopStale(at: referenceDate)
          isLoopUnknown = !isPlaceholder && state.loopDate == nil
-@@ -157,11 +169,81 @@ struct ComplicationModel {
+@@ -157,11 +193,137 @@ struct ComplicationModel {
          case .iob: return displayedState.iob
          case .gauge: return glucoseText
          case .chart,
 -             .glucose: return glucoseWithArrow
 +             .glucose,
-+             .glucoseBobble: return glucoseWithArrow
++             .glucoseBobble,
++             .glucoseBobbleClassic,
++             .glucoseBobbleSmallArrow: return glucoseWithArrow
          case .loop: return loopTimeText
          }
      }
@@ -514,7 +540,7 @@ index 68545fca2..f8780398d 100644
 +
 +    /// Whether the circular complication sits on the system's accessory background: never for the gauge or the Bobble.
 +    var showsAccessoryBackground: Bool {
-+        kind != .gauge && kind != .glucoseBobble
++        kind != .gauge && kind != .glucoseBobble && kind != .glucoseBobbleClassic && kind != .glucoseBobbleSmallArrow
 +    }
 +
 +    /// Arrows the Bobble draws: two for a double and three for a triple trend, as the trend's own arrow glyph has.
@@ -526,6 +552,60 @@ index 68545fca2..f8780398d 100644
 +             "TripleUp": return 3
 +        default: return 1
 +        }
++    }
++
++    /// Spoken age of a reading for VoiceOver, mirroring `Date.formattedSpokenTimeAgo()` (which the watch targets don't
++    /// compile): "less than a minute ago", "1 minute ago", "1 hour, 59 minutes ago".
++    static func bobbleSpokenAge(from reading: Date, at reference: Date) -> String {
++        let seconds = reference.timeIntervalSince(reading)
++        if seconds < 60 {
++            return String(localized: "less than a minute ago", comment: "Accessibility: elapsed time")
++        }
++        let formatter = DateComponentsFormatter()
++        formatter.allowedUnits = [.day, .hour, .minute]
++        formatter.unitsStyle = .full
++        formatter.maximumUnitCount = 2
++        let span = formatter.string(from: TimeInterval(Int(seconds / 60) * 60)) ?? ""
++        return String(
++            localized: "\(span) ago",
++            comment: "Accessibility: elapsed time; %@ is a duration like \"1 hour, 59 minutes\". Word it so %@ stays unchanged (German: \"%@ her\")."
++        )
++    }
++
++    /// One VoiceOver sentence for the Bobble, matching the phone HUD, e.g.
++    /// "Glucose 79 mg/dL, in range, falling, delta -2, 1 minute ago". The delta and age are spoken whatever the
++    /// Small Line and Show Reading Age settings are, since those only choose what fits on screen.
++    var bobbleAccessibilityText: String {
++        if isPlaceholder {
++            return String(localized: "No glucose data", comment: "Accessibility label of a complication without a reading")
++        }
++        let age = Self.bobbleSpokenAge(from: displayedState.date, at: referenceDate)
++        if isStale {
++            return [String(localized: "Glucose unavailable", comment: "Accessibility: no fresh glucose"), age]
++                .joined(separator: ", ")
++        }
++        let state = displayedState
++        let topOfScale = state.isMmol ? 22.2 : 400.0
++        let value = (state.glucoseValue ?? 0) >= topOfScale
++            ? String(localized: "high", comment: "Accessibility: glucose is at the top of the scale")
++            : state.glucose
++        var parts = [String(localized: "Glucose", comment: "Accessibility: glucose label") + " \(value) \(state.units)"]
++        if let reading = state.glucoseValue {
++            let band = state.inRangeBand
++            if reading < band.lowerBound {
++                parts.append(String(localized: "below range", comment: "Accessibility: glucose range"))
++            } else if reading > band.upperBound {
++                parts.append(String(localized: "above range", comment: "Accessibility: glucose range"))
++            } else {
++                parts.append(String(localized: "in range", comment: "Accessibility: glucose range"))
++            }
++        }
++        if let trend = bobbleTrendDescription { parts.append(trend) }
++        if state.delta != ComplicationState.missingValue, !state.delta.isEmpty {
++            parts.append(String(localized: "delta", comment: "Accessibility: glucose delta") + " \(state.delta)")
++        }
++        parts.append(age)
++        return parts.joined(separator: ", ")
 +    }
 +
 +    /// Spoken trend for VoiceOver, present exactly when the Bobble draws its arrow.
@@ -548,7 +628,7 @@ index 68545fca2..f8780398d 100644
      var loopFreshness: ComplicationState.LoopFreshness {
          displayedState.loopFreshness(at: referenceDate)
      }
-@@ -199,8 +281,24 @@ struct ComplicationModel {
+@@ -199,8 +361,24 @@ struct ComplicationModel {
          isStale ? ageText : displayedState.plainText(for: displayedState.secondaryValue, withArrow: trendArrow.isEmpty)
      }
  
@@ -574,21 +654,31 @@ index 68545fca2..f8780398d 100644
      }
  
      var gaugeValue: Double {
-@@ -270,6 +368,8 @@ struct ComplicationCircularContent: View {
+@@ -270,6 +448,10 @@ struct ComplicationCircularContent: View {
                  iob
              case .loop:
                  loop
-+            case .glucoseBobble:
++            case .glucoseBobble,
++                 .glucoseBobbleClassic,
++                 .glucoseBobbleSmallArrow:
 +                ComplicationBobbleContent(model: model)
              }
          }
          .fontDesign(.rounded)
-@@ -318,6 +418,40 @@ struct ComplicationCircularContent: View {
+@@ -318,6 +500,39 @@ struct ComplicationCircularContent: View {
      }
  }
  
 +struct ComplicationBobbleContent: View {
 +    let model: ComplicationModel
++
++    private var trendArrowPlacement: GlucoseBobbleContactView.TrendArrowPlacement {
++        switch model.kind {
++        case .glucoseBobbleClassic: return .outsideRingFitted
++        case .glucoseBobbleSmallArrow: return .outsideRingFittedSmallArrow
++        default: return .insideRing
++        }
++    }
 +
 +    var body: some View {
 +        GeometryReader { geometry in
@@ -599,7 +689,7 @@ index 68545fca2..f8780398d 100644
 +                deltaText: model.bobbleDeltaText,
 +                glucoseColor: model.bobbleValueColor,
 +                rotationDegrees: model.bobbleTrendRotation ?? 0,
-+                trendArrowPlacement: .insideRing,
++                trendArrowPlacement: trendArrowPlacement,
 +                trendArrowCount: model.bobbleTrendArrowCount,
 +                showsTrendArrow: model.bobbleTrendRotation != nil,
 +                ringFill: model.fullColor ? .black : nil
@@ -608,57 +698,56 @@ index 68545fca2..f8780398d 100644
 +            .frame(width: side, height: side)
 +        }
 +        .accessibilityElement(children: .ignore)
-+        .accessibilityLabel(accessibilityText)
-+    }
-+
-+    private var accessibilityText: String {
-+        if model.isPlaceholder { return String(localized: "No glucose data", comment: "Glucose Bobble spoken label when there is no reading") }
-+        var parts = [model.glucoseText]
-+        if let trend = model.bobbleTrendDescription { parts.append(trend) }
-+        if let delta = model.bobbleDeltaText { parts.append(delta) }
-+        if model.bobble.showMinutesAgo { parts.append(model.bobbleAgeText) }
-+        return parts.joined(separator: ", ")
++        .accessibilityLabel(model.bobbleAccessibilityText)
 +    }
 +}
 +
  struct ComplicationCornerMain: View {
      let model: ComplicationModel
  
-@@ -336,7 +470,8 @@ struct ComplicationCornerMain: View {
+@@ -336,7 +551,10 @@ struct ComplicationCornerMain: View {
              case .gauge:
                  Text(model.cornerMainText).foregroundStyle(model.glucoseTextColor)
              case .chart,
 -                 .glucose:
 +                 .glucose,
-+                 .glucoseBobble:
++                 .glucoseBobble,
++                 .glucoseBobbleClassic,
++                 .glucoseBobbleSmallArrow:
                  model.glucoseWithArrowText
              }
          }
-@@ -369,7 +504,8 @@ struct ComplicationCornerLabel: View {
+@@ -369,7 +587,10 @@ struct ComplicationCornerLabel: View {
                      : "COB \(model.cobText) · \(model.glucoseText)"
              )
          case .chart,
 -             .glucose:
 +             .glucose,
-+             .glucoseBobble:
++             .glucoseBobble,
++             .glucoseBobbleClassic,
++             .glucoseBobbleSmallArrow:
              Text(model.cornerText)
          case .loop:
              Text("Loop \(model.loopTimeText)")
-@@ -383,7 +519,8 @@ struct ComplicationRectangularContent: View {
+@@ -383,7 +604,10 @@ struct ComplicationRectangularContent: View {
      var body: some View {
          Group {
              switch model.kind {
 -            case .glucose:
 +            case .glucose,
-+                 .glucoseBobble:
++                 .glucoseBobble,
++                 .glucoseBobbleClassic,
++                 .glucoseBobbleSmallArrow:
                  glucose
              case .gauge:
                  gauge
-@@ -531,6 +668,7 @@ struct ComplicationInlineContent: View {
+@@ -531,6 +755,9 @@ struct ComplicationInlineContent: View {
          case .chart,
               .gauge,
               .glucose,
 +             .glucoseBobble,
++             .glucoseBobbleClassic,
++             .glucoseBobbleSmallArrow,
               .loop:
              return model.isStale
                  ? "\(model.glucoseText) · \(model.ageText) ago"
@@ -2489,7 +2578,7 @@ index 2e5c1cf99..023593387 100644
  </dict>
  </plist>
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index 557a3b3b2..3a2920a11 100644
+index 557a3b3b2..eaea2db65 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
 @@ -145,6 +145,16 @@ import WidgetKit
@@ -2607,7 +2696,7 @@ index 557a3b3b2..3a2920a11 100644
          }
  
          if let minYAxisValue = message[WatchMessageKeys.minYAxisValue] {
-@@ -834,6 +870,14 @@ import WidgetKit
+@@ -834,6 +870,15 @@ import WidgetKit
              complicationRingStops = stops.compactMap(ComplicationRingStop.init(payload:))
          }
  
@@ -2617,12 +2706,13 @@ index 557a3b3b2..3a2920a11 100644
 +        {
 +            bobble.save()
 +            MainActor.assumeIsolated { WatchReadingIngest.dataStore.reloadGlucoseBobbleKind(caller: "bobble_settings") }
++            complicationReloader.reload(Self.bobbleSettingsUpstreamKinds)
 +        }
 +
          if let low = (message[WatchMessageKeys.lowGlucoseLimit] as? NSNumber)?.doubleValue {
              lowGlucoseLimit = low
          }
-@@ -913,31 +957,48 @@ import WidgetKit
+@@ -913,31 +958,48 @@ import WidgetKit
      }
  
      /// Picks the reading shown again, as time passes: called when the watch app comes to the front.
@@ -2679,7 +2769,7 @@ index 557a3b3b2..3a2920a11 100644
          // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
          let ownDates = own.map(\.0.dateString)
          let phoneOnly = phoneGlucoseValues.filter { phone in
-@@ -956,8 +1017,57 @@ import WidgetKit
+@@ -956,8 +1018,57 @@ import WidgetKit
          }
      }
  
@@ -2738,7 +2828,7 @@ index 557a3b3b2..3a2920a11 100644
          glucoseValues = phoneGlucoseValues
          currentGlucose = phoneBubble.currentGlucose
          currentGlucoseColorString = phoneBubble.colorString
-@@ -965,12 +1075,18 @@ import WidgetKit
+@@ -965,12 +1076,18 @@ import WidgetKit
          delta = phoneBubble.delta
      }
  
@@ -2760,7 +2850,7 @@ index 557a3b3b2..3a2920a11 100644
          let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
          guard delay > 0 else { return }
          let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
-@@ -1069,21 +1185,40 @@ extension WatchState {
+@@ -1069,21 +1186,40 @@ extension WatchState {
      }
  
      /// The reading the glucose bubble shows, whichever source it is from.
@@ -2804,7 +2894,7 @@ index 557a3b3b2..3a2920a11 100644
              let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
              WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
          } catch {
-@@ -1123,8 +1258,11 @@ extension WatchState {
+@@ -1123,8 +1259,17 @@ extension WatchState {
          return low < high ? low ... high : nil
      }
  
@@ -2812,6 +2902,12 @@ index 557a3b3b2..3a2920a11 100644
 -        complicationReloader.reload(Set(ComplicationKind.allCases.map(\.widgetKind)))
 +    /// The widget kinds upstream's reloader owns. The Glucose Bobble is reloaded by `TrioComplicationDataStore` (its gates live there).
 +    static let upstreamReloadedWidgetKinds = Set(ComplicationKind.allCases.filter { $0 != .glucoseBobble }.map(\.widgetKind))
++
++    /// Upstream-reloaded kinds that also read the Bobble settings, so a settings change reloads them too (TRIO-159).
++    static let bobbleSettingsUpstreamKinds: Set<String> = [
++        ComplicationKind.glucoseBobbleClassic.widgetKind,
++        ComplicationKind.glucoseBobbleSmallArrow.widgetKind
++    ]
 +
 +    func reloadInstalledComplications() {
 +        complicationReloader.reload(Self.upstreamReloadedWidgetKinds)
@@ -5556,7 +5652,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..51457e435 100644
+index 4c787dafb..45bb2a41e 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -5594,7 +5690,7 @@ index 4c787dafb..51457e435 100644
      // MARK: - Bolus requests that must not be sent
  
      @Test("Zero bolus is refused on the watch", arguments: [
-@@ -289,6 +313,1171 @@ import WatchKit
+@@ -289,6 +313,1183 @@ import WatchKit
              ComplicationRingStop(location: 1, colorHex: "#A35CE6")
          ])
      }
@@ -6208,15 +6304,19 @@ index 4c787dafb..51457e435 100644
 +
 +    // MARK: - Glucose Bobble kind
 +
-+    @Test("The Bobble is the sixth kind, after upstream's five, and circular only")
++    @Test("The Bobbles are the sixth to eighth kinds, after upstream's five, and circular only")
 +    func testBobbleKindListedWithUpstreamKinds() {
 +        let kinds = ComplicationKind.allCases
-+        #expect(kinds.count == 6)
++        #expect(kinds.count == 8)
 +        #expect(Array(kinds.prefix(5)) == [.glucose, .gauge, .iob, .chart, .loop])
-+        #expect(kinds.last == .glucoseBobble)
++        #expect(Array(kinds.suffix(3)) == [.glucoseBobble, .glucoseBobbleClassic, .glucoseBobbleSmallArrow])
 +        #expect(ComplicationKind.glucoseBobble.widgetKind == TrioComplicationDataStore.glucoseBobbleComplicationKind)
 +        #expect(ComplicationKind.glucoseBobble.slots == [.circular])
-+        #expect(Set(kinds.map(\.widgetKind)).count == 6)
++        #expect(ComplicationKind.glucoseBobbleClassic.slots == [.circular])
++        #expect(ComplicationKind.glucoseBobbleClassic.widgetKind == "TrioGlucoseBobbleClassicComplication")
++        #expect(ComplicationKind.glucoseBobbleSmallArrow.slots == [.circular])
++        #expect(ComplicationKind.glucoseBobbleSmallArrow.widgetKind == "TrioGlucoseBobbleSmallArrowComplication")
++        #expect(Set(kinds.map(\.widgetKind)).count == 8)
 +    }
 +
 +    @Test("With Read on Apple Watch off the phone's reading is shown and the snapshot follows it")
@@ -6738,8 +6838,16 @@ index 4c787dafb..51457e435 100644
 +        #expect(!WatchState.upstreamReloadedWidgetKinds.contains(bobbleKind))
 +        let others = ComplicationKind.allCases.filter { $0 != .glucoseBobble }.map(\.widgetKind)
 +        #expect(WatchState.upstreamReloadedWidgetKinds == Set(others))
-+        #expect(WatchState.upstreamReloadedWidgetKinds.count == 5)
++        #expect(WatchState.upstreamReloadedWidgetKinds.contains("TrioGlucoseBobbleClassicComplication"))
++        #expect(WatchState.upstreamReloadedWidgetKinds.contains("TrioGlucoseBobbleSmallArrowComplication"))
++        #expect(WatchState.upstreamReloadedWidgetKinds.count == 7)
 +        #expect(TrioComplicationDataStore.allComplicationKinds == [TrioComplicationDataStore.glucoseBobbleComplicationKind])
++    }
++
++    @Test("A Bobble settings change reloads the Classic and the Small Arrow through upstream's reloader")
++    func testBobbleSettingsUpstreamKindsAreTheOutsideArrowKinds() {
++        #expect(WatchState.bobbleSettingsUpstreamKinds == ["TrioGlucoseBobbleClassicComplication", "TrioGlucoseBobbleSmallArrowComplication"])
++        #expect(WatchState.bobbleSettingsUpstreamKinds.isSubset(of: WatchState.upstreamReloadedWidgetKinds))
 +    }
 +
 +    @Test("Clearing the legacy state keeps the Bobble settings, drops the loop date and keeps the rest")
@@ -6766,7 +6874,7 @@ index 4c787dafb..51457e435 100644
  }
  
  // MARK: - Bolus Confirmation Crown Hint Tests
-@@ -369,3 +1558,92 @@ import WatchKit
+@@ -369,3 +1570,92 @@ import WatchKit
          #expect(!g7.sameSensor(built, ["sensorID": "ABC123", "activatedAt": Date(timeIntervalSince1970: 1000)]))
      }
  }
@@ -7117,7 +7225,7 @@ index 000000000..faf8992a4
 +    }
 +}
 diff --git a/Trio Watch Complication/TrioWatchComplication.swift b/Trio Watch Complication/TrioWatchComplication.swift
-index 2b1465c2d..1bd63ce37 100644
+index 2b1465c2d..27366d87b 100644
 --- a/Trio Watch Complication/TrioWatchComplication.swift	
 +++ b/Trio Watch Complication/TrioWatchComplication.swift	
 @@ -50,12 +50,13 @@ struct TrioGlucoseProvider: TimelineProvider {
@@ -7142,7 +7250,7 @@ index 2b1465c2d..1bd63ce37 100644
                  isPlaceholder: entry.content.isPlaceholder,
 -                fullColor: renderingMode == .fullColor
 +                fullColor: renderingMode == .fullColor,
-+                bobble: kind == .glucoseBobble
++                bobble: (kind == .glucoseBobble || kind == .glucoseBobbleClassic || kind == .glucoseBobbleSmallArrow)
 +                    ? (GlucoseBobbleComplicationSettings.load() ?? GlucoseBobbleComplicationSettings())
 +                    : GlucoseBobbleComplicationSettings()
              )
@@ -7157,11 +7265,28 @@ index 2b1465c2d..1bd63ce37 100644
                      AccessoryWidgetBackground()
                  }
                  ComplicationCircularContent(model: model)
-@@ -281,6 +285,7 @@ struct TrioWatchComplication: Widget {
+@@ -174,6 +178,14 @@ struct TrioLoopComplication: Widget {
+     var body: some WidgetConfiguration { complicationConfiguration(for: .loop) }
+ }
+ 
++struct TrioGlucoseBobbleClassicComplication: Widget {
++    var body: some WidgetConfiguration { complicationConfiguration(for: .glucoseBobbleClassic) }
++}
++
++struct TrioGlucoseBobbleSmallArrowComplication: Widget {
++    var body: some WidgetConfiguration { complicationConfiguration(for: .glucoseBobbleSmallArrow) }
++}
++
+ // MARK: - Timeline Entry
+ 
+ struct TrioWatchComplicationEntry: TimelineEntry {
+@@ -281,6 +293,9 @@ struct TrioWatchComplication: Widget {
          TrioIobComplication()
          TrioChartComplication()
          TrioLoopComplication()
 +        TrioGlucoseBobbleComplication()
++        TrioGlucoseBobbleClassicComplication()
++        TrioGlucoseBobbleSmallArrowComplication()
          TrioWatchComplication()
      }
  }
@@ -10378,37 +10503,39 @@ index 24e67f827..a480e2fdc 100644
          func refreshWatchSensor() {
              let cgm = fetchGlucoseManager.cgmManager
 diff --git a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-index ac9876ea8..68fe82b5c 100644
+index ac9876ea8..66ce4b5c7 100644
 --- a/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
 +++ b/Trio/Sources/Services/ContactImage/GlucoseBobbleContactView.swift
-@@ -1,194 +1,56 @@
+@@ -1,194 +1,86 @@
  import SwiftUI
  
  /// The "Glucose Bobble" contact image style: same ring, trend arrow and glucose number as the
 -/// HUD's `CurrentGlucoseView` bobble, reusing its `Triangle` shape. Rendered by `ContactPicture`
 -/// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there.
 +/// HUD's `CurrentGlucoseView` bobble, reusing its `GlucoseTrendTriangle` shape. Rendered by `ContactPicture`
-+/// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there. The watch complication draws it with
-+/// `.insideRing`.
++/// via `ImageRenderer` at `Layout.nativeSize` and scaled up from there. The watch's Glucose Bobble complication draws
++/// it with `.insideRing`, its Glucose Bobble Classic complication with `.outsideRingFitted` and its Glucose Bobble
++/// Small Arrow complication with `.outsideRingFittedSmallArrow`.
  struct GlucoseBobbleContactView: View {
      let glucoseText: String
      let minutesAgoText: String?
      let deltaText: String?
      let glucoseColor: Color
      let rotationDegrees: Double
-+    /// The contact image keeps the arrow outside the ring; the watch complication seats it in a gap in a ring that
-+    /// fills the slot.
++    /// The contact image keeps the arrow outside the ring; the Glucose Bobble complication seats it in a gap in a ring
++    /// that fills the slot; the Glucose Bobble Classic and Small Arrow complications keep it outside a full ring, scaled to
++    /// fit.
      var trendArrowPlacement: TrendArrowPlacement = .outsideRing
 -    var trend: String? = nil
 -    /// Overrides the ring's angular gradient with a solid colour, e.g. to reflect loop status.
 -    var ringColor: Color? = nil
 -    /// Thin outline on inside-ring trend wedges (complication dark backdrop).
 -    var arrowOutlineColor: Color? = nil
-+    /// `.insideRing`: arrows drawn, 2 for a double and 3 for a triple trend.
++    /// `.insideRing` only: arrows drawn, 2 for a double and 3 for a triple trend.
 +    var trendArrowCount: Int = 1
-+    /// `.insideRing`: no arrow and a closed ring, for a stale reading or an unknown trend.
++    /// `.insideRing`, `.outsideRingFitted` and `.outsideRingFittedSmallArrow`: no arrow, for a stale reading or an unknown trend.
      var showsTrendArrow: Bool = true
-+    /// `.insideRing`: fill inside the ring, as the HUD bobble's `CircleShape` has.
++    /// `.insideRing`, `.outsideRingFitted` and `.outsideRingFittedSmallArrow`: fill inside the ring, as the HUD bobble's `CircleShape` has.
 +    var ringFill: Color? = nil
  
 -    /// Where the trend arrow sits relative to the ring. The phone contact image keeps the arrow
@@ -10561,6 +10688,12 @@ index ac9876ea8..68fe82b5c 100644
 -                return Layout.insideRingDiameter / 2 + Layout.ringLineWidth / 2
 -            }
 -        }
++        /// The HUD bobble's proportions (130-point ring, 6-point stroke, 35-point arrow outside the ring), scaled so
++        /// the arrow's tip sits at the canvas edge. Used by the watch's Glucose Bobble Classic complication.
++        case outsideRingFitted
++        /// The contact image's ring and arrow, scaled so the arrow's tip sits at the canvas edge. Used by the watch's
++        /// Glucose Bobble Small Arrow complication.
++        case outsideRingFittedSmallArrow
      }
  
      enum Layout {
@@ -10597,10 +10730,32 @@ index ac9876ea8..68fe82b5c 100644
 +        static let insideArrowGapDegrees: Double = 30
 +        static let hudTriangleSize: CGFloat = 35
 +        static var insideArrowScale: CGFloat { insideRingDiameter / 130 }
++
++        // Fitted-outside-ring geometry (.outsideRingFitted, the Classic watch complication): the HUD bobble's points
++        // scaled so the arrow's tip reaches the canvas edge. In HUD points the tip is 87.5 from the centre (offset 85,
++        // plus 2.5 because the rotated triangle's tip sits 2.5 right of its frame's centre). 126 instead of 128 leaves
++        // 2 canvas points so the slot's circular mask doesn't shave the tip.
++        static let fittedScale: CGFloat = 126 / 87.5
++        static var fittedRingDiameter: CGFloat { 130 * fittedScale }
++        static var fittedRingLineWidth: CGFloat { 6 * fittedScale }
++        static var fittedTriangleSize: CGFloat { 35 * fittedScale }
++        static var fittedTriangleOffset: CGFloat { 85 * fittedScale }
++
++        // Fitted-outside-ring geometry (.outsideRingFittedSmallArrow, the Small Arrow watch complication): the contact image's ring
++        // and arrow (a 184-point ring, a 9-point stroke and a 30-point arrow, whose arrow is shorter relative to its
++        // ring than the HUD's 35 on 130), scaled so the tip reaches 126 of the canvas's 128, leaving 2 points so the
++        // slot's circular mask doesn't shave the tip. In the contact image's units the tip is 113.64 from the centre:
++        // triangleOffset 111.5, plus 30 × 2.5 / 35, because the rotated triangle's tip sits 2.5/35 of its size right
++        // of its frame's centre.
++        static let smallArrowScale: CGFloat = 126 / 113.64
++        static var smallArrowRingDiameter: CGFloat { ringDiameter * smallArrowScale }
++        static var smallArrowRingLineWidth: CGFloat { ringLineWidth * smallArrowScale }
++        static var smallArrowTriangleSize: CGFloat { triangleSize * smallArrowScale }
++        static var smallArrowTriangleOffset: CGFloat { triangleOffset * smallArrowScale }
      }
  
      private var triangleColor: Color {
-@@ -208,10 +70,8 @@ struct GlucoseBobbleContactView: View {
+@@ -208,10 +100,10 @@ struct GlucoseBobbleContactView: View {
  
      var body: some View {
          switch trendArrowPlacement {
@@ -10610,10 +10765,12 @@ index ac9876ea8..68fe82b5c 100644
 -            insideRingBody
 +        case .outsideRing: outsideRingBody
 +        case .insideRing: insideRingBody
++        case .outsideRingFitted: outsideRingFittedBody(.hud)
++        case .outsideRingFittedSmallArrow: outsideRingFittedBody(.smallArrow)
          }
      }
  
-@@ -222,188 +82,114 @@ struct GlucoseBobbleContactView: View {
+@@ -222,188 +114,196 @@ struct GlucoseBobbleContactView: View {
              // instead of orbiting it around the ring.
              ZStack {
                  Circle()
@@ -10770,20 +10927,58 @@ index ac9876ea8..68fe82b5c 100644
 -            .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] }
 -            .offset(y: trendArrowPlacement.glucoseBaselineOffset)
 -    }
--
++    /// The sizes `outsideRingFittedBody` draws with, in canvas points.
++    private struct FittedGeometry {
++        let ringDiameter: CGFloat
++        let ringLineWidth: CGFloat
++        let triangleSize: CGFloat
++        let triangleOffset: CGFloat
++        let glucoseFontSize: CGFloat
++        let glucoseMaxWidth: CGFloat
++        let lineFontSize: CGFloat
++        let lineMaxWidth: CGFloat
++
++        static let hud = FittedGeometry(
++            ringDiameter: Layout.fittedRingDiameter,
++            ringLineWidth: Layout.fittedRingLineWidth,
++            triangleSize: Layout.fittedTriangleSize,
++            triangleOffset: Layout.fittedTriangleOffset,
++            glucoseFontSize: 72,
++            glucoseMaxWidth: 136,
++            lineFontSize: 36,
++            lineMaxWidth: 120
++        )
+ 
 -    private var positionedInsideRingSecondLine: some View {
 -        secondLine
 -            .frame(width: trendArrowPlacement.secondLineTextFrameWidth)
 -            .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] }
 -            .offset(y: trendArrowPlacement.secondLineBaselineOffset)
--    }
--
++        static let smallArrow = FittedGeometry(
++            ringDiameter: Layout.smallArrowRingDiameter,
++            ringLineWidth: Layout.smallArrowRingLineWidth,
++            triangleSize: Layout.smallArrowTriangleSize,
++            triangleOffset: Layout.smallArrowTriangleOffset,
++            glucoseFontSize: 78,
++            glucoseMaxWidth: 148,
++            lineFontSize: 39,
++            lineMaxWidth: 130
++        )
+     }
+ 
 -    @ViewBuilder private var insideRingArrowLayer: some View {
 -        let depth = trendArrowPlacement.onRingArrowDepth
 -        let halfWidth = trendArrowPlacement.onRingArrowHalfWidth
 -        let tipRadius = trendArrowPlacement.onRingArrowTipRadius
 -        let outlineColor = arrowOutlineColor ?? .black
--
++    private func outsideRingFittedBody(_ geometry: FittedGeometry) -> some View {
++        ZStack {
++            if let ringFill {
++                Circle()
++                    .fill(ringFill)
++                    .frame(width: geometry.ringDiameter, height: geometry.ringDiameter)
++            }
+ 
 -        if Self.isMultiWedgeTrend(trend) {
 -            onRingWedge(
 -                tipRadius: tipRadius,
@@ -10808,10 +11003,17 @@ index ac9876ea8..68fe82b5c 100644
 -                outline: outlineColor
 -            )
 -        }
-+    private var insideRingSecondLine: String? {
-+        let parts = [minutesAgoText, deltaText].compactMap { $0 }
-+        return parts.isEmpty ? nil : parts.joined(separator: " ")
-     }
+-    }
++            // A ZStack, as in outsideRingBody, so the arrow orbits the ring.
++            ZStack {
++                // One arrow for every trend, as the HUD draws; the ring goes on top so the arrow's base sits under it.
++                if showsTrendArrow {
++                    GlucoseTrendTriangle()
++                        .fill(triangleColor)
++                        .frame(width: geometry.triangleSize, height: geometry.triangleSize)
++                        .rotationEffect(.degrees(90))
++                        .offset(x: geometry.triangleOffset)
++                }
  
 -    private func onRingWedge(
 -        tipRadius: CGFloat,
@@ -10822,34 +11024,46 @@ index ac9876ea8..68fe82b5c 100644
 -    ) -> some View {
 -        OnRingTrendWedge(tipRadius: tipRadius, depth: depth, halfWidth: halfWidth)
 -            .fill(fill)
-+    /// The HUD's 35-point triangle scaled to this ring, tip on the ring's outer edge; each further arrow of a double
-+    /// or triple trend sits half an arrow further in, outlined so the arrows stay apart.
-+    private func insideRingArrow(index: Int) -> some View {
-+        let scale = Layout.insideArrowScale
-+        // Rotated 90°, GlucoseTrendTriangle's tip sits 2.5 points right of its frame's centre and its base 17.5 left.
-+        let tipFromCentre = 2.5 * scale
-+        let step = (Layout.hudTriangleSize - 15) / 2 * scale
-+        let centreOffset = Layout.insideRingOuterRadius - tipFromCentre - CGFloat(index) * step
-+        return GlucoseTrendTriangle()
-+            .fill(triangleColor)
-             .overlay {
+-            .overlay {
 -                OnRingTrendWedge(tipRadius: tipRadius, depth: depth, halfWidth: halfWidth)
 -                    .stroke(outline, lineWidth: 1.5)
-+                GlucoseTrendTriangle()
-+                    .stroke(ringFill ?? .black, lineWidth: 2)
++                Circle()
++                    .stroke(angularGradient, lineWidth: geometry.ringLineWidth)
++                    .frame(width: geometry.ringDiameter, height: geometry.ringDiameter)
              }
 -    }
--
++            .rotationEffect(.degrees(rotationDegrees))
+ 
 -    static func isMultiWedgeTrend(_ trend: String?) -> Bool {
 -        switch trend {
 -        case "DoubleUp", "DoubleDown", "TripleUp", "TripleDown":
 -            return true
 -        default:
 -            return false
--        }
--    }
++            VStack(spacing: 0) {
++                Text(glucoseText)
++                    .font(.system(size: geometry.glucoseFontSize, weight: .bold, design: .rounded))
++                    .foregroundStyle(glucoseColor)
++                    .minimumScaleFactor(0.5)
++                    .lineLimit(1)
++                    .frame(maxWidth: geometry.glucoseMaxWidth)
++
++                let secondLineParts = [minutesAgoText, deltaText].compactMap { $0 }
++                if !secondLineParts.isEmpty {
++                    // One Text, so age and delta shrink together; the en space stands in for the HUD's spacing.
++                    Text(secondLineParts.joined(separator: "\u{2002}"))
++                        .font(.system(size: geometry.lineFontSize, weight: .bold, design: .rounded))
++                        .foregroundStyle(.white)
++                        .minimumScaleFactor(0.5)
++                        .lineLimit(1)
++                        .frame(maxWidth: geometry.lineMaxWidth)
++                }
++            }
+         }
++        .frame(width: Layout.nativeSize, height: Layout.nativeSize)
+     }
 -}
--
+ 
 -// Variant C wedge seated on the ring (tip at +x on the 256-unit canvas).
 -private struct OnRingTrendWedge: Shape {
 -    var tipRadius: CGFloat
@@ -10861,7 +11075,11 @@ index ac9876ea8..68fe82b5c 100644
 -        let tipX = center.x + tipRadius
 -        let baseX = tipX - depth
 -        let controlX = baseX + depth / 3
--
++    private var insideRingSecondLine: String? {
++        let parts = [minutesAgoText, deltaText].compactMap { $0 }
++        return parts.isEmpty ? nil : parts.joined(separator: " ")
++    }
+ 
 -        var path = Path()
 -        path.move(to: CGPoint(x: tipX, y: center.y))
 -        path.addLine(to: CGPoint(x: baseX, y: center.y - halfWidth))
@@ -10871,6 +11089,20 @@ index ac9876ea8..68fe82b5c 100644
 -        )
 -        path.closeSubpath()
 -        return path
++    /// The HUD's 35-point triangle scaled to this ring, tip on the ring's outer edge; each further arrow of a double
++    /// or triple trend sits half an arrow further in, outlined so the arrows stay apart.
++    private func insideRingArrow(index: Int) -> some View {
++        let scale = Layout.insideArrowScale
++        // Rotated 90°, GlucoseTrendTriangle's tip sits 2.5 points right of its frame's centre and its base 17.5 left.
++        let tipFromCentre = 2.5 * scale
++        let step = (Layout.hudTriangleSize - 15) / 2 * scale
++        let centreOffset = Layout.insideRingOuterRadius - tipFromCentre - CGFloat(index) * step
++        return GlucoseTrendTriangle()
++            .fill(triangleColor)
++            .overlay {
++                GlucoseTrendTriangle()
++                    .stroke(ringFill ?? .black, lineWidth: 2)
++            }
 +            .frame(width: Layout.hudTriangleSize, height: Layout.hudTriangleSize)
 +            .rotationEffect(.degrees(90))
 +            .scaleEffect(scale)
@@ -10878,7 +11110,7 @@ index ac9876ea8..68fe82b5c 100644
      }
  }
  
-@@ -434,60 +220,3 @@ extension GlucoseBobbleContactView {
+@@ -434,60 +334,3 @@ extension GlucoseBobbleContactView {
          }
      }
  }
@@ -11938,7 +12170,7 @@ index 000000000..ebf00a399
 +    }
 +}
 diff --git a/TrioTests/WatchComplicationTests.swift b/TrioTests/WatchComplicationTests.swift
-index fb3f5f8b7..608048040 100644
+index fb3f5f8b7..4e3b55823 100644
 --- a/TrioTests/WatchComplicationTests.swift
 +++ b/TrioTests/WatchComplicationTests.swift
 @@ -26,6 +26,10 @@ import WatchConnectivity
@@ -11952,7 +12184,7 @@ index fb3f5f8b7..608048040 100644
      @Test("Stored complication settings decode") func settingsDecode() throws {
          let json = #"""
          {"watchComplicationCornerValue": "cob", "watchComplicationSecondaryValue": "loopAge",
-@@ -183,6 +187,211 @@ import WatchConnectivity
+@@ -183,6 +187,288 @@ import WatchConnectivity
          #expect(makeModel(.iob, state, at: staleDate).cornerMainText == "--")
      }
  
@@ -12131,6 +12363,77 @@ index fb3f5f8b7..608048040 100644
 +    @Test("The Bobble never gets the system background") func bobbleHasNoSystemBackground() {
 +        let state = ComplicationState.sample(units: "mg/dL", date: now)
 +        #expect(!makeModel(.glucoseBobble, state, at: now).showsAccessoryBackground)
++        #expect(!makeModel(.glucoseBobbleClassic, state, at: now).showsAccessoryBackground)
++        #expect(!makeModel(.glucoseBobbleSmallArrow, state, at: now).showsAccessoryBackground)
++    }
++
++    private func bobbleState(
++        secondaryValue: WatchComplicationValue = .delta,
++        trend: String = "Flat",
++        delta: String = "+3",
++        glucose: String? = nil,
++        glucoseValue: Double? = nil,
++        units: String = "mg/dL"
++    ) -> ComplicationState {
++        var state = ComplicationState.sample(
++            units: units,
++            settings: ComplicationSlotSettings(secondaryValue: secondaryValue, staleMinutes: 15),
++            date: now
++        )
++        state.trend = trend
++        state.delta = delta
++        if let glucose { state.glucose = glucose }
++        if let glucoseValue { state.glucoseValue = glucoseValue }
++        return state
++    }
++
++    private func placeholderModel(_ kind: ComplicationKind, _ state: ComplicationState) -> ComplicationModel {
++        ComplicationModel(
++            kind: kind,
++            state: state,
++            rendering: ComplicationRendering(referenceDate: now, isPlaceholder: true)
++        )
++    }
++
++    @Test("The Bobble speaks the HUD's sentence") func bobbleAccessibilityText() {
++        let later = now.addingTimeInterval(60)
++        func spoken(_ state: ComplicationState, at date: Date? = nil) -> String {
++            makeModel(.glucoseBobble, state, at: date ?? later).bobbleAccessibilityText
++        }
++        let inRange = bobbleState(trend: "SingleDown", delta: "-2", glucose: "120", glucoseValue: 120)
++        #expect(spoken(inRange) == "Glucose 120 mg/dL, in range, falling, delta -2, 1 minute ago")
++        #expect(
++            spoken(bobbleState(trend: "SingleDown", delta: "-2", glucose: "60", glucoseValue: 60))
++                == "Glucose 60 mg/dL, below range, falling, delta -2, 1 minute ago"
++        )
++        #expect(
++            spoken(bobbleState(trend: "SingleDown", delta: "-2", glucose: "200", glucoseValue: 200))
++                == "Glucose 200 mg/dL, above range, falling, delta -2, 1 minute ago"
++        )
++        #expect(
++            spoken(bobbleState(trend: "Flat", delta: "+0", glucose: "400", glucoseValue: 400))
++                == "Glucose high mg/dL, above range, steady, delta +0, 1 minute ago"
++        )
++        #expect(
++            spoken(bobbleState(trend: "Flat", delta: "+0.0", glucose: "22.2", glucoseValue: 22.2, units: "mmol/L"))
++                == "Glucose high mmol/L, above range, steady, delta +0.0, 1 minute ago"
++        )
++        #expect(
++            spoken(bobbleState(trend: "SingleDown", delta: "--", glucose: "120", glucoseValue: 120))
++                == "Glucose 120 mg/dL, in range, falling, 1 minute ago"
++        )
++        #expect(
++            spoken(bobbleState(secondaryValue: .iob, trend: "SingleDown", delta: "-2", glucose: "120", glucoseValue: 120))
++                == "Glucose 120 mg/dL, in range, falling, delta -2, 1 minute ago"
++        )
++        #expect(spoken(inRange, at: now.addingTimeInterval(16 * 60)) == "Glucose unavailable, 16 minutes ago")
++        #expect(placeholderModel(.glucoseBobble, inRange).bobbleAccessibilityText == "No glucose data")
++    }
++
++    @Test("The Bobble speaks the reading age like the HUD") func bobbleSpokenAge() {
++        #expect(ComplicationModel.bobbleSpokenAge(from: now, at: now.addingTimeInterval(30)) == "less than a minute ago")
++        #expect(ComplicationModel.bobbleSpokenAge(from: now, at: now.addingTimeInterval(90)) == "1 minute ago")
++        #expect(ComplicationModel.bobbleSpokenAge(from: now, at: now.addingTimeInterval(119 * 60)) == "1 hour, 59 minutes ago")
 +    }
 +
 +    @Test("The Bobble settings round-trip and an empty object decodes to the defaults") func bobbleSettingsRoundTrip() throws {
@@ -12154,17 +12457,23 @@ index fb3f5f8b7..608048040 100644
 +        #expect(!reencoded.contains("ringStyle"))
 +    }
 +
-+    @Test("The Bobble is a circular-only kind, listed last") func bobbleKindIsCircularOnly() {
++    @Test("The Bobbles are circular-only kinds, listed last") func bobbleKindIsCircularOnly() {
 +        #expect(ComplicationKind.glucoseBobble.slots == [.circular])
++        #expect(ComplicationKind.glucoseBobbleClassic.slots == [.circular])
++        #expect(ComplicationKind.glucoseBobbleSmallArrow.slots == [.circular])
 +        #expect(!ComplicationKind.glucoseBobble.summary.isEmpty)
 +        #expect(!ComplicationKind.glucoseBobble.displayName.isEmpty)
-+        #expect(ComplicationKind.allCases.last == .glucoseBobble)
++        #expect(!ComplicationKind.glucoseBobbleClassic.summary.isEmpty)
++        #expect(!ComplicationKind.glucoseBobbleClassic.displayName.isEmpty)
++        #expect(Array(ComplicationKind.allCases.suffix(3)) == [.glucoseBobble, .glucoseBobbleClassic, .glucoseBobbleSmallArrow])
++        #expect(ComplicationKind.glucoseBobbleClassic.widgetKind == "TrioGlucoseBobbleClassicComplication")
++        #expect(ComplicationKind.glucoseBobbleSmallArrow.widgetKind == "TrioGlucoseBobbleSmallArrowComplication")
 +    }
 +
      @Test("Slot text follows the chosen value") func slotText() {
          var state = ComplicationState.sample(units: "mmol/L", date: now)
          state.trend = "FortyFiveUp"
-@@ -379,6 +588,63 @@ import WatchConnectivity
+@@ -379,6 +665,63 @@ import WatchConnectivity
          #expect(arrows(unknown.cornerMainText + unknown.cornerText) == 0)
      }
  

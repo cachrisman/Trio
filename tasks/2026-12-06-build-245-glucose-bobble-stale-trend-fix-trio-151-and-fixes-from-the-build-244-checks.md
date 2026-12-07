@@ -52,3 +52,13 @@ Trio 1.0.2 (245) was built from dev fe94925b2 (16 patches), uploaded to TestFlig
 - **TRIO-155:** PR #1853's reading-aligned age ticks, the "Show Reading Age" label and localised age strings.
 
 Each task's on-watch AC is the operator's to check on this build.
+
+
+## Build 246 (2026-12-06)
+
+Trio 1.0.2 (246) was built from dev 556ee3eac, uploaded to TestFlight, and recorded as release trio-v1.0.2-246-localCI. The build and upload took 21m 39s. The build merged upstream/dev into dev as f2d1896db, which brought in the DanaKit pump-state fix (#1852) and the version bump to 1.0.2.111. It carries:
+
+- **TRIO-157:** the Bobble's delta hides for a placeholder, and the watch debug screen's log row drops the kept size.
+- **TRIO-158:** the Glucose Bobble draws exactly as upstream PR #1853 at 03cf563b8, and the Background and Ring options are removed.
+
+Each task's on-watch AC is the operator's to check on this build.
