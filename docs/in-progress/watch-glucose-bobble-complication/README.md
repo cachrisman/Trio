@@ -121,6 +121,7 @@ Observations:
 - The improved bobble's age and delta line is about 2.1 times the contact bobble's.
 - On the wrist, the operator could only read the age and delta on the improved bobble.
 - The PR description quotes 13.4 / 5.3 pt (contact) and 21.1 / 11.0 pt (improved) for a 52 pt slot (PR description's basis). The table above differs slightly because it uses the 51 pt design assumption.
+- **Slot size depends on the watch face (resolved 2026-12-07).** The two screenshots are from the same watch, both 422 x 514 px. On the Infograph face (2026-09-27, TRIO-070) the circular slots measured 102 px = 51 pt; that is where the PR's "52 pt" came from. On Modular Ultra (2026-12-07) they measured about 90.5 px = 45 pt. Apple's HIG gives 50 x 50 pt for a circular complication on 45 mm and 49 mm watches, says nothing about sizes per face, and has no Ultra 3 or Ultra 4 column.
 - The white Contacts ring is 2 pt and sits over the contact image's empty margin, so it costs almost nothing. The contact bobble's ring is 75% of the slot because of its arrow plus margin, not because of the white ring.
 
 Earlier, from the 2026-09-27 on-wrist capture (before the redesign): ring 102 px = 51 pt; number cap height 23 px; second-line cap height 9 px (4.5 pt, a 6.3 pt font); arrow 12 x 7 px. Dexcom's circular complication: digits 26 px cap, arrow 22 x 21 px.
