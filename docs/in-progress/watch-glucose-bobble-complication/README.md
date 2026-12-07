@@ -21,7 +21,7 @@ Conventions in this draft:
 - **Upstream PR 1853** (`cachrisman:feat/watch-glucose-bobble-complication` into `nightscout:dev`) adds the complication as the sixth configurable complication kind from upstream #1809. It is open. Its seven commits run from `7b595f0d1` to `6944f297c` (all 2026-12-06). The reviewer, dnzxy (Deniz), has commented three times and wants the established bobble shape used in the complication (section 7).
 - **The fork** (patch 09 of the patch stack) carries the PR's drawing, plus two experimental comparison complications, "Trio Glucose Bobble Classic" and "Trio Glucose Bobble Small Arrow". Those two live only on the branch `exp/glucose-bobble-classic` for comparison and are not on the PR branch.
 - **Four designs were compared live on the operator's Apple Watch, side by side on one face [today]:** the contact-image bobble, Classic, Small Arrow, and the operator's improved bobble (arrow in a gap in a full-size ring). The operator intends to ship one bobble. The choice is not made.
-- **Trend arrows for double and triple trends:** the operator chose the "radial" style on 2026-12-07 [today]. The overlap comparison has been rendered (section 4); the pick is not made.
+- **Trend arrows for double and triple trends:** the operator chose the "radial" style on 2026-12-07 [today]. Overlap picked on 2026-12-07 [today]: ⅔ for the improved bobble and the Classic, ½ for the Small Arrow (section 4).
 - **Rebase of PR 1853 onto upstream/dev** is on hold until Deniz confirms the direction. It conflicts after upstream PR 1842 in `CurrentGlucoseView.swift` and `project.pbxproj` [today].
 - **A stale "Trio Glucose" complication** (the plain upstream kind, not the Bobble) showed one reading behind on 2026-12-07 while the Bobble kinds showed the new reading. The diagnosis is in section 6. Cause established in part; why WidgetKit had not rebuilt that kind's timeline is not established.
 
@@ -204,7 +204,11 @@ Spacing between neighbours is δ = (1 − overlap) × baseWidth / baseRadius. It
 | Double | 58° | 51° | 44° | 40° |
 | Triple | 85° | 72° | 58° | 51° |
 
-The pick is not yet made. The upstream PR 1842 cut-out arrow (one arrow with one or two holes) stays an option to compare once the double/triple design is settled; at watch size its hole is faint and a triple reads like a double. The images came from the untracked render harness `TrioTests/BobbleCompareRender.swift` (not committed; the images are not kept in the repo).
+**Pick (operator, 2026-12-07):** ⅔ for the improved bobble and the Classic; ½ for the Small Arrow, because at ⅔ its small arrows bunch together and no longer read clearly as two or three. The operator expects the radial idea is unlikely to be adopted upstream, since PR 1842's cut-out was decided days earlier, and wants to show it once as an alternative, not push it.
+
+A final page compares single, radial double and triple (at those overlaps) and the PR 1842 cut-out double and triple, on all three shapes, rising and falling (`renderFinalTrend`, `00-final-trend-zoom.png` and `00-final-trend-actual.png`). Copies are in the side-session notes, `pr1853-bobble-compare-v4/`.
+
+Before the pick: the upstream PR 1842 cut-out arrow (one arrow with one or two holes) stays an option to compare once the double/triple design is settled; at watch size its hole is faint and a triple reads like a double. The images came from the untracked render harness `TrioTests/BobbleCompareRender.swift` (not committed; the images are not kept in the repo).
 
 ---
 
@@ -580,7 +584,7 @@ These are listed so they are not mistaken for Deniz's rules.
 
 Open questions:
 1. **Which bobble ships?** Contact image, Classic, Small Arrow, or the improved bobble. The operator intends one. Deniz's stated preference points to the established shape (Classic-like), but Deniz has not seen the live four-way comparison or the size table.
-2. **Double and triple arrows:** radial style chosen; how much overlap (the operator wants more than one third; the comparison is in section 4 and the pick is not made); whether PR 1842's cut-out replaces or complements it. How wide the ring gap must grow for the improved bobble (58 / 85 degrees for double / triple at one-third overlap, down to 40 / 51 at three-quarters).
+2. **Double and triple arrows:** radial style chosen, with ⅔ overlap on the improved bobble and the Classic and ½ on the Small Arrow (section 4); whether PR 1842's cut-out replaces or complements it. How wide the ring gap must grow for the improved bobble (58 / 85 degrees for double / triple at one-third overlap, down to 40 / 51 at three-quarters).
 3. **Arrow colour:** the PR draws the bobble's blue; TRIO-070 chose white with an outline for contrast on the tint. The fork now follows the PR.
 4. **Age text on the contact image:** the PR's complication showed "NOW" and the contact image shows "<1m", which is upstream's convention (`Formatters.swift`, `formattedTimeSpan`). Changed on 2026-12-07: the complication now shows "<1m" (`2fbce5e59` on the PR branch, not yet pushed; `d0320b900` on `exp/glucose-bobble-classic`). Not yet in fork patch 09. Whether Deniz wants clock time instead remains a question for Deniz (see the rules above).
 5. **Fork-only extras:** whether the fork keeps any TRIO-070 choices the PR dropped (tint, loop ring, medium type, white arrow). TRIO-158 removed Background and Ring.
@@ -588,9 +592,8 @@ Open questions:
 7. **TRIO-054's pipeline comparison** (contact image vs fork complications) has no written answer in the notes reviewed for this doc. TRIO-116 (phone size settings) stays in backlog.
 
 Next steps (as the operator gave them):
-- Choose the double/triple radial arrow overlap (section 4).
-- Compare with the PR 1842 cut-out after that.
-- Post the reply to Deniz: the live screenshot, the size table, the rules list with a request to confirm them, and an acknowledgement that the PR and its images changed in response to the earlier feedback.
+- Done 2026-12-07: radial overlap chosen, and the comparison with the PR 1842 cut-out rendered (section 4).
+- Post the reply to Deniz (draft: `pr1853-reply-v4.md` in the side-session notes; not posted): the live screenshot, the size table, the rules list with a request to confirm them, and an acknowledgement that the PR and its images changed in response to the earlier feedback.
 - Rebase PR 1853 onto upstream/dev (on top of PR 1842), resolving the conflicts in `CurrentGlucoseView.swift` and `project.pbxproj`, only after Deniz confirms the direction.
 - Carry "<1m" into fork patch 09 (the age-text change is on the PR branch and `exp/glucose-bobble-classic`, not in patch 09).
 - TRIO-160: log provider runs and reloads, make Force Reload call `reloadAllTimelines()`, then the generation check only if the logs show dropped reloads (section 6.2).
