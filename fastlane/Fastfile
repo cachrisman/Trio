@@ -215,6 +215,9 @@ end
 platform :ios do
   desc "Build Trio"
   lane :build_trio do
+    stage_file = File.expand_path('build_stage.txt')
+    File.write(stage_file, 'setup')
+
     setup_ci if in_ci
     bundle_id = ENV["BUNDLE_ID"]
     workspace_root = GITHUB_WORKSPACE || Dir.pwd
@@ -253,6 +256,7 @@ platform :ios do
       build_number: current_build_number
     )      
     
+    File.write(stage_file, 'match')
     match(
       type: "appstore",
       git_basic_authorization: Base64.strict_encode64("#{GITHUB_REPOSITORY_OWNER}:#{GH_PAT}"),
@@ -264,6 +268,7 @@ platform :ios do
 
       ]
     )
+    File.write(stage_file, 'compile')
 
     mapping = Actions.lane_context[
       SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING
