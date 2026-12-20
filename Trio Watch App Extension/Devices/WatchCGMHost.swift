@@ -191,8 +191,11 @@ extension WatchCGMHost: CGMManagerDelegate {
                 let readings = Self.readings(from: samples)
                 guard !readings.isEmpty else { return }
                 WatchLogger.shared.info(.data, "Direct reading: \(readings.count) sample(s)")
+                TrioComplicationDataStore.shared.setLastDataReceivedAt(Date())
                 updateStatus()
+                WatchReadingIngest.recordOwnHistory(samples)
                 WatchState.shared.applyOwnReadings(readings)
+                WatchReadingIngest.publishShown()
                 WatchAlarms.shared.check(own: readings)
                 scheduleAcquisitionBackstop()
             case .unreliableData:

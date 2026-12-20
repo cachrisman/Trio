@@ -13,6 +13,16 @@ final class TrioWatchAppDelegate: NSObject, WKApplicationDelegate {
     private var heldBluetoothTask: WKRefreshBackgroundTask?
     private var heldSince: Date?
 
+    func applicationDidFinishLaunching() {
+        // TRIO-113: the HealthKit glucose observer is registered before any background delivery can arrive, with no foreground gate
+        MainActor.assumeIsolated {
+            WatchHealthKitFallback.shared.onReading = { WatchState.shared.applyHealthKitReading($0) }
+            WatchHealthKitFallback.shared.registerAtLaunchIfAuthorized(
+                launchedInBackground: WKApplication.shared().applicationState == .background
+            )
+        }
+    }
+
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         // not always on main: a Bluetooth task can arrive on CoreBluetooth's queue, and all below is main-only
         guard Thread.isMainThread else {
@@ -29,14 +39,14 @@ final class TrioWatchAppDelegate: NSObject, WKApplicationDelegate {
                 WatchCGMHost.shared.recheckAcquisition()
                 Task { @MainActor in
                     await WatchBackgroundRefresh.refresh(WatchState.shared)
-                    self.complete(task)
+                    self.completeAfterLogDrain(task)
                 }
                 continue
             }
             if task is WKWatchConnectivityRefreshBackgroundTask {
                 Task { @MainActor in
                     await WatchBackgroundRefresh.settle(WatchState.shared)
-                    self.complete(task)
+                    self.completeAfterLogDrain(task)
                 }
                 continue
             }
@@ -76,6 +86,32 @@ final class TrioWatchAppDelegate: NSObject, WKApplicationDelegate {
             heldSince = nil
         }
         complete(task)
+    }
+
+    /// TRIO-119: the refresh task ends and watchOS may then suspend the extension, so it completes once the log
+    /// forwarder has caught up: after the drain this starts, or after one queued earlier. A 5 s fallback covers both.
+    @MainActor private func completeAfterLogDrain(_ task: WKRefreshBackgroundTask) {
+        var handled = false
+        let completeOnce: @MainActor () -> Void = { [weak self] in
+            guard !handled else { return }
+            handled = true
+            self?.complete(task)
+        }
+        let started = ComplicationLogForwarder.shared.drainIfDue(reason: "bg_task") {
+            DispatchQueue.main.async { @MainActor in completeOnce() }
+        }
+        if !started {
+            ComplicationLogForwarder.shared.afterPendingWork {
+                DispatchQueue.main.async { @MainActor in completeOnce() }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { @MainActor in
+            guard !handled else { return }
+            WatchLogger.shared.log(
+                "event=complication_log_drain_bg_timeout source=wk_application_delegate timeout_s=5 started=\(started)"
+            )
+            completeOnce()
+        }
     }
 
     private func complete(_ task: WKRefreshBackgroundTask) {
