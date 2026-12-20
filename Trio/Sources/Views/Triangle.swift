@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Trend-arrow shape used by the home-screen glucose HUD (CurrentGlucoseView) and the Glucose Bobble contact image, kept in its own file so other targets can share it.
-struct Triangle: Shape {
+// Trend-arrow shape shared by the home-screen glucose HUD (CurrentGlucoseView) and the Glucose Bobble contact image and watch complication; named differently from the watch app's own `Triangle(deviceType:)`.
+struct GlucoseTrendTriangle: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
 
