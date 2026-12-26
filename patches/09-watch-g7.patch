@@ -1,29 +1,29 @@
-From 8235412a0f2d92108047ffab8b539146a9c8b706 Mon Sep 17 00:00:00 2001
+From eec1632cff60df37fda377cebeaa5331a594e4bb Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Mon, 7 Dec 2026 09:21:41 +0100
+Date: Sun, 20 Dec 2026 23:43:35 +0100
 Subject: [PATCH] feat: watch-g7
 
-Trio-Patch-Source-Branch: hstack/09
-Trio-Patch-Base: 702bea43400c13780b9c6a953357944c8825ac0d
-Trio-Patch-Feature-Tip: 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9
-Trio-Patch-Generated: 2026-12-07T08:21:20Z
+Trio-Patch-Source-Branch: sync110/09
+Trio-Patch-Base: 9a157e47bb6fb9ebf083566c34897e94c956d61a
+Trio-Patch-Feature-Tip: 87846b42f9e49b8e8bb4e87bd0b27e3fb52fcb90
+Trio-Patch-Generated: 2026-12-20T22:43:15Z
 Trio-Patch-Source-Commits:
- 917f0767014b4d30c52e513861b173573e25e7f7 feat: ns-richer-settings
- 78019124d692e73d18785769da96c3f92c378c1e feat: g7-reading-time-with-seconds
- 1ffb2cb4e60462386c5497ef01fe94cb27a530ca feat: glucose-bobble-shared
- 7c0c910718f8fd8909bd353441e9b3610d4448ff feat: watch-error-reporting
- afad43283f160c99ee90f547982d06b732f6457b feat: cloud-logging
- c6152f21c5001b73572908cf6b99a3a982dd9f09 feat: patch-metadata
- 8b85f14bc9f4e0c76737790360c8e7201c9bdfc9 feat: watch-g7
+ 92a6c8dcf037cb919069030d5bc0e93f217ca419 feat: ns-richer-settings
+ ccd7bedbae23258720c5d0c23a4cff9920147e7d feat: g7-reading-time-with-seconds
+ 858d3399293f33230fe13f3e8b6db3ea7cb89ccd feat: glucose-bobble-shared
+ 883a76489ac127e0390d69d23709e7bd9ef1f699 feat: watch-error-reporting
+ 4ab3b5cfae0a27976cad1f13a5dcf4e287103dd6 feat: cloud-logging
+ 7e210e5113ed4a12534d817ae5aa373ec6469678 feat: patch-metadata
+ 87846b42f9e49b8e8bb4e87bd0b27e3fb52fcb90 feat: watch-g7
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- efaa70377dc47f20c493d15a726090aa5985f291
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
  6ebe20ffda05645805f610009bfab059e55cfe17
- b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ bd3df0524dc405c567b2d7ec404ab5998b882173
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- c9f4131cc123f3ee2dd20372474ddfb85acea2af
+ 91e6fb4f636b446346afac766237242bb15dcf16
 ---
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
@@ -42,7 +42,7 @@ Trio-Patch-Source-PatchIds:
  .../TrioWatchApp.entitlements                 |    4 +
  .../Diagnostics/WatchDiagnosticsView.swift    | 1035 +++++++++
  .../Views/Glucose/GlucoseTrendView.swift      |   45 +-
- .../Views/Main/TrioMainWatchView.swift        |  156 +-
+ .../Views/Main/TrioMainWatchView.swift        |  158 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
  .../WatchGlucoseHistoryStore.swift            |  251 ++
  .../ComplicationLogTests.swift                |  226 ++
@@ -62,7 +62,7 @@ Trio-Patch-Source-PatchIds:
  Trio/Sources/Models/TrioSettings.swift        |    8 +
  Trio/Sources/Models/WatchMessageKeys.swift    |    3 +
  Trio/Sources/Models/WatchState.swift          |    3 +
- .../Home/View/Header/CurrentGlucoseView.swift |    2 +-
+ .../Home/View/Header/CurrentGlucoseView.swift |    3 +-
  ...lucoseBobbleComplicationSettingsView.swift |  121 +
  .../View/WatchConfigAppleWatchView.swift      |   31 +-
  .../WatchConfig/WatchConfigStateModel.swift   |   27 +
@@ -82,7 +82,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  343 +++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10919 insertions(+), 480 deletions(-)
+ 57 files changed, 10921 insertions(+), 481 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -119,7 +119,7 @@ Trio-Patch-Source-PatchIds:
  create mode 100644 TrioTests/WatchStatePushDedupTests.swift
 
 diff --git a/Trio Watch App Extension/App/TrioWatchApp.swift b/Trio Watch App Extension/App/TrioWatchApp.swift
-index 059a65f8a..bcefc349a 100644
+index 95b3fb5a8..f3c450973 100644
 --- a/Trio Watch App Extension/App/TrioWatchApp.swift	
 +++ b/Trio Watch App Extension/App/TrioWatchApp.swift	
 @@ -1,3 +1,4 @@
@@ -752,7 +752,7 @@ index 68545fca2..b2b5cf598 100644
              return model.isStale
                  ? "\(model.glucoseText) · \(model.ageText) ago"
 diff --git a/Trio Watch App Extension/Devices/WatchCGMHost.swift b/Trio Watch App Extension/Devices/WatchCGMHost.swift
-index c47e36b98..81ebc04e5 100644
+index 0f14bcf25..e9b6a2e41 100644
 --- a/Trio Watch App Extension/Devices/WatchCGMHost.swift	
 +++ b/Trio Watch App Extension/Devices/WatchCGMHost.swift	
 @@ -191,8 +191,11 @@ extension WatchCGMHost: CGMManagerDelegate {
@@ -2578,10 +2578,10 @@ index 2e5c1cf99..023593387 100644
  </dict>
  </plist>
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index 557a3b3b2..eaea2db65 100644
+index dfedc23dd..30796f858 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
-@@ -145,6 +145,16 @@ import WidgetKit
+@@ -151,6 +151,16 @@ import WidgetKit
      /// Debounce only in the foreground.
      private var isAppActive = false
  
@@ -2598,7 +2598,7 @@ index 557a3b3b2..eaea2db65 100644
      /// A flag to tell the UI we’re still updating.
      var showSyncingAnimation: Bool = false
  
-@@ -197,8 +207,17 @@ import WidgetKit
+@@ -208,8 +218,17 @@ import WidgetKit
  
      /// Readings from the watch's own sensor link, oldest first, the last six hours.
      private var ownReadings: [BloodGlucose] = []
@@ -2617,7 +2617,7 @@ index 557a3b3b2..eaea2db65 100644
      /// The watch's own newest reading is shown while it is this fresh: one 5-minute cycle and 30 s of slack. After
      /// that, the phone's readings, if they are newer.
      static let ownReadingFreshFor: TimeInterval = 5 * 60 + 30
-@@ -470,6 +489,7 @@ import WidgetKit
+@@ -481,6 +500,7 @@ import WidgetKit
          }
  
          lastAcceptedStateDate = date
@@ -2625,7 +2625,7 @@ index 557a3b3b2..eaea2db65 100644
          scheduleUIUpdate(with: payload)
          return true
      }
-@@ -482,11 +502,22 @@ import WidgetKit
+@@ -493,11 +513,22 @@ import WidgetKit
          else { return }
  
          WatchLogger.shared.debug(.data, "Glucose readings taken over from a stale watch state")
@@ -2650,7 +2650,7 @@ index 557a3b3b2..eaea2db65 100644
      /// The phone's readings, oldest first.
      private static func glucoseValues(from payload: [String: Any]) -> [(date: Date, glucose: Double, color: Color)]? {
          guard let glucoseData = payload[WatchMessageKeys.glucoseValues] as? [[String: Any]] else { return nil }
-@@ -529,7 +560,7 @@ import WidgetKit
+@@ -540,7 +571,7 @@ import WidgetKit
              WatchLogger.shared.debug(.connectivity, "Phone reachable: \(isReachable)")
          }
  
@@ -2659,7 +2659,7 @@ index 557a3b3b2..eaea2db65 100644
              forceConditionalWatchStateUpdate()
          }
      }
-@@ -564,6 +595,7 @@ import WidgetKit
+@@ -575,6 +606,7 @@ import WidgetKit
  
      private func syncWithPhone() {
          guard syncTimeout == nil, requestWatchStateUpdate() else { return }
@@ -2667,7 +2667,7 @@ index 557a3b3b2..eaea2db65 100644
  
          showSyncingAnimation = true
          let timeout = DispatchWorkItem { [self] in
-@@ -667,6 +699,10 @@ import WidgetKit
+@@ -678,6 +710,10 @@ import WidgetKit
  
      /// Applies a pending state before suspension.
      func setAppActive(_ isActive: Bool) {
@@ -2678,7 +2678,7 @@ index 557a3b3b2..eaea2db65 100644
          isAppActive = isActive
          guard !isActive, finalizeWorkItem != nil else { return }
          finalizeWorkItem?.cancel()
-@@ -703,6 +739,7 @@ import WidgetKit
+@@ -714,6 +750,7 @@ import WidgetKit
      private func processRawDataForWatchState(_ message: [String: Any]) {
          if let timestamp = message[WatchMessageKeys.date] as? TimeInterval {
              lastWatchStateUpdate = timestamp
@@ -2686,7 +2686,7 @@ index 557a3b3b2..eaea2db65 100644
          }
  
          if let currentGlucose = message[WatchMessageKeys.currentGlucose] as? String {
-@@ -743,8 +780,7 @@ import WidgetKit
+@@ -754,8 +791,7 @@ import WidgetKit
  
          if let glucoseValues = Self.glucoseValues(from: message) {
              self.glucoseValues = glucoseValues
@@ -2696,7 +2696,7 @@ index 557a3b3b2..eaea2db65 100644
          }
  
          if let minYAxisValue = message[WatchMessageKeys.minYAxisValue] {
-@@ -834,6 +870,15 @@ import WidgetKit
+@@ -853,6 +889,15 @@ import WidgetKit
              complicationRingStops = stops.compactMap(ComplicationRingStop.init(payload:))
          }
  
@@ -2712,7 +2712,7 @@ index 557a3b3b2..eaea2db65 100644
          if let low = (message[WatchMessageKeys.lowGlucoseLimit] as? NSNumber)?.doubleValue {
              lowGlucoseLimit = low
          }
-@@ -913,31 +958,48 @@ import WidgetKit
+@@ -941,8 +986,8 @@ import WidgetKit
      }
  
      /// Picks the reading shown again, as time passes: called when the watch app comes to the front.
@@ -2720,6 +2720,11 @@ index 557a3b3b2..eaea2db65 100644
 -        applyOwnOverlay()
 +    func refreshShownReading(now: Date = Date()) {
 +        applyOwnOverlay(now: now)
+         WatchBatteryReport.sendIfChanged()
+     }
+ 
+@@ -956,27 +1001,44 @@ import WidgetKit
+         Task { await WatchNightscoutUploader.shared.upload(adding: new, now: now) }
      }
  
 -    /// The watch's own newest reading is shown while it is fresh (`ownReadingFreshFor`), or while it is newer than the
@@ -2769,7 +2774,7 @@ index 557a3b3b2..eaea2db65 100644
          // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
          let ownDates = own.map(\.0.dateString)
          let phoneOnly = phoneGlucoseValues.filter { phone in
-@@ -956,8 +1018,57 @@ import WidgetKit
+@@ -995,8 +1057,57 @@ import WidgetKit
          }
      }
  
@@ -2828,7 +2833,7 @@ index 557a3b3b2..eaea2db65 100644
          glucoseValues = phoneGlucoseValues
          currentGlucose = phoneBubble.currentGlucose
          currentGlucoseColorString = phoneBubble.colorString
-@@ -965,12 +1076,18 @@ import WidgetKit
+@@ -1004,12 +1115,18 @@ import WidgetKit
          delta = phoneBubble.delta
      }
  
@@ -2850,7 +2855,7 @@ index 557a3b3b2..eaea2db65 100644
          let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
          guard delay > 0 else { return }
          let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
-@@ -1069,21 +1186,40 @@ extension WatchState {
+@@ -1108,21 +1225,40 @@ extension WatchState {
      }
  
      /// The reading the glucose bubble shows, whichever source it is from.
@@ -2894,7 +2899,7 @@ index 557a3b3b2..eaea2db65 100644
              let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
              WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
          } catch {
-@@ -1123,8 +1259,17 @@ extension WatchState {
+@@ -1162,8 +1298,17 @@ extension WatchState {
          return low < high ? low ... high : nil
      }
  
@@ -3971,10 +3976,10 @@ index 000000000..455b97902
 +    }
 +}
 diff --git a/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift b/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift
-index f1ab4c546..cb3b429d1 100644
+index 159e5f938..9f28a64a1 100644
 --- a/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift	
 +++ b/Trio Watch App Extension/Views/Glucose/GlucoseTrendView.swift	
-@@ -152,14 +152,17 @@ struct GlucoseTrendView: View {
+@@ -163,14 +163,17 @@ struct GlucoseTrendView: View {
              if isReadingDirectly {
                  directReadingStatus
              } else {
@@ -3996,7 +4001,7 @@ index f1ab4c546..cb3b429d1 100644
              }
  
              Spacer()
-@@ -178,13 +181,43 @@ struct GlucoseTrendView: View {
+@@ -189,13 +192,43 @@ struct GlucoseTrendView: View {
                      .fontWidth(.expanded)
              } else if let readingDate = state.glucoseValues.last?.date {
                  let readingMinutes = max(0, Int(now.timeIntervalSince(readingDate) / 60))
@@ -4043,7 +4048,7 @@ index f1ab4c546..cb3b429d1 100644
  
      /// The warmup's minutes left while it counts down, else the sensor's state text.
 diff --git a/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift b/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift
-index 2d02087f2..eaf3f8d5a 100644
+index 3520023da..6be436bad 100644
 --- a/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift	
 +++ b/Trio Watch App Extension/Views/Main/TrioMainWatchView.swift	
 @@ -7,7 +7,7 @@ struct TrioMainWatchView: View {
@@ -4133,7 +4138,7 @@ index 2d02087f2..eaf3f8d5a 100644
              }
              .onAppear {
                  /// Hard reset variables when main view appears
-@@ -131,66 +159,72 @@ struct TrioMainWatchView: View {
+@@ -131,71 +159,77 @@ struct TrioMainWatchView: View {
                  state.recommendedBolus = 0
              }
              .background(trioBackgroundColor)
@@ -4195,65 +4200,71 @@ index 2d02087f2..eaf3f8d5a 100644
                  }
  
 -                ToolbarItemGroup(placement: .bottomBar) {
--                    Button {
--                        showingOverrideSheet = true
--                    } label: {
--                        Image(systemName: "clock.arrow.2.circlepath")
--                            .foregroundStyle(Color.primary, isOverrideActive ? Color.primary : Color.purple)
--                    }
--                    .tint(isOverrideActive ? Color.purple : nil)
--                    .disabled(isWatchStateDated || isSessionUnreachable)
--
--                    Button {
--                        showingTreatmentMenuSheet = true
--                    } label: {
--                        Image(systemName: "plus")
--                            .foregroundStyle(Color.bgDarkerDarkBlue)
--                    }
--                    .controlSize(.large)
--                    .buttonStyle(WatchOSButtonStyle(deviceType: state.deviceType))
--                    .disabled(isWatchStateDated || isSessionUnreachable)
--
--                    Button {
--                        showingTempTargetSheet = true
--                    } label: {
--                        Image(systemName: "target")
--                            .foregroundStyle(isTempTargetActive ? Color.primary : Color.loopGreen.opacity(0.75))
+-                    if state.watchUsageMode.allowsAdjustments {
+-                        Button {
+-                            showingOverrideSheet = true
+-                        } label: {
+-                            Image(systemName: "clock.arrow.2.circlepath")
+-                                .foregroundStyle(Color.primary, isOverrideActive ? Color.primary : Color.purple)
 +                if currentPage != 3 {
 +                    ToolbarItemGroup(placement: .bottomBar) {
-+                        Button {
-+                            showingOverrideSheet = true
-+                        } label: {
-+                            Image(systemName: "clock.arrow.2.circlepath")
-+                                .foregroundStyle(Color.primary, isOverrideActive ? Color.primary : Color.purple)
-+                        }
-+                        .tint(isOverrideActive ? Color.purple : nil)
-+                        .disabled(isWatchStateDated || isPhoneCommandUnavailable)
-+
-+                        Button {
-+                            showingTreatmentMenuSheet = true
-+                        } label: {
-+                            Image(systemName: "plus")
-+                                .foregroundStyle(Color.bgDarkerDarkBlue)
-+                        }
-+                        .controlSize(.large)
-+                        .buttonStyle(WatchOSButtonStyle(deviceType: state.deviceType))
-+                        .disabled(isWatchStateDated || isPhoneCommandUnavailable)
-+
-+                        Button {
-+                            showingTempTargetSheet = true
-+                        } label: {
-+                            Image(systemName: "target")
-+                                .foregroundStyle(isTempTargetActive ? Color.primary : Color.loopGreen.opacity(0.75))
-+                        }
-+                        .tint(isTempTargetActive ? Color.loopGreen.opacity(0.75) : nil)
-+                        .disabled(isWatchStateDated || isPhoneCommandUnavailable)
++                        if state.watchUsageMode.allowsAdjustments {
++                            Button {
++                                showingOverrideSheet = true
++                            } label: {
++                                Image(systemName: "clock.arrow.2.circlepath")
++                                    .foregroundStyle(Color.primary, isOverrideActive ? Color.primary : Color.purple)
++                            }
++                            .tint(isOverrideActive ? Color.purple : nil)
++                            .disabled(isWatchStateDated || isPhoneCommandUnavailable)
+                         }
+-                        .tint(isOverrideActive ? Color.purple : nil)
+-                        .disabled(isWatchStateDated || isSessionUnreachable)
+-                    }
+ 
+-                    if state.watchUsageMode.allowsTreatments {
+-                        Button {
+-                            showingTreatmentMenuSheet = true
+-                        } label: {
+-                            Image(systemName: "plus")
+-                                .foregroundStyle(Color.bgDarkerDarkBlue)
++                        if state.watchUsageMode.allowsTreatments {
++                            Button {
++                                showingTreatmentMenuSheet = true
++                            } label: {
++                                Image(systemName: "plus")
++                                    .foregroundStyle(Color.bgDarkerDarkBlue)
++                            }
++                            .controlSize(.large)
++                            .buttonStyle(WatchOSButtonStyle(deviceType: state.deviceType))
++                            .disabled(isWatchStateDated || isPhoneCommandUnavailable)
+                         }
+-                        .controlSize(.large)
+-                        .buttonStyle(WatchOSButtonStyle(deviceType: state.deviceType))
+-                        .disabled(isWatchStateDated || isSessionUnreachable)
+-                    }
+ 
+-                    if state.watchUsageMode.allowsAdjustments {
+-                        Button {
+-                            showingTempTargetSheet = true
+-                        } label: {
+-                            Image(systemName: "target")
+-                                .foregroundStyle(isTempTargetActive ? Color.primary : Color.loopGreen.opacity(0.75))
++                        if state.watchUsageMode.allowsAdjustments {
++                            Button {
++                                showingTempTargetSheet = true
++                            } label: {
++                                Image(systemName: "target")
++                                    .foregroundStyle(isTempTargetActive ? Color.primary : Color.loopGreen.opacity(0.75))
++                            }
++                            .tint(isTempTargetActive ? Color.loopGreen.opacity(0.75) : nil)
++                            .disabled(isWatchStateDated || isPhoneCommandUnavailable)
+                         }
+-                        .tint(isTempTargetActive ? Color.loopGreen.opacity(0.75) : nil)
+-                        .disabled(isWatchStateDated || isSessionUnreachable)
                      }
--                    .tint(isTempTargetActive ? Color.loopGreen.opacity(0.75) : nil)
--                    .disabled(isWatchStateDated || isSessionUnreachable)
                  }
              }
-             .fullScreenCover(isPresented: $showingTreatmentMenuSheet) {
 diff --git a/Trio Watch App Extension/WatchGlucoseColorComputer.swift b/Trio Watch App Extension/WatchGlucoseColorComputer.swift
 new file mode 100644
 index 000000000..882035fda
@@ -5652,7 +5663,7 @@ index 000000000..e2676d275
 +    }
 +}
 diff --git a/Trio Watch App Tests/Unit Tests.swift b/Trio Watch App Tests/Unit Tests.swift
-index 4c787dafb..45bb2a41e 100644
+index 5fa7f7f08..97f9d9fa9 100644
 --- a/Trio Watch App Tests/Unit Tests.swift	
 +++ b/Trio Watch App Tests/Unit Tests.swift	
 @@ -1,3 +1,4 @@
@@ -5690,7 +5701,7 @@ index 4c787dafb..45bb2a41e 100644
      // MARK: - Bolus requests that must not be sent
  
      @Test("Zero bolus is refused on the watch", arguments: [
-@@ -289,6 +313,1183 @@ import WatchKit
+@@ -320,6 +344,1183 @@ import WatchKit
              ComplicationRingStop(location: 1, colorHex: "#A35CE6")
          ])
      }
@@ -6874,7 +6885,7 @@ index 4c787dafb..45bb2a41e 100644
  }
  
  // MARK: - Bolus Confirmation Crown Hint Tests
-@@ -369,3 +1570,92 @@ import WatchKit
+@@ -400,3 +1601,92 @@ import WatchKit
          #expect(!g7.sameSensor(built, ["sensorID": "ABC123", "activatedAt": Date(timeIntervalSince1970: 1000)]))
      }
  }
@@ -10184,10 +10195,10 @@ index 000000000..c16595d46
 +    }
 +}
 diff --git a/Trio/Sources/Models/TrioSettings.swift b/Trio/Sources/Models/TrioSettings.swift
-index 32f1997e0..9a5af8db0 100644
+index 36b898c30..85b5f992d 100644
 --- a/Trio/Sources/Models/TrioSettings.swift
 +++ b/Trio/Sources/Models/TrioSettings.swift
-@@ -72,6 +72,7 @@ struct TrioSettings: JSON, Equatable, Encodable {
+@@ -76,6 +76,7 @@ struct TrioSettings: JSON, Equatable, Encodable {
      var watchComplicationSecondaryValue: WatchComplicationValue = WatchComplicationDefaults.secondaryValue
      var watchComplicationStaleMinutes: Int = WatchComplicationDefaults.staleMinutes
      var watchComplicationColorMode: WatchComplicationColorMode = WatchComplicationDefaults.colorMode
@@ -10195,7 +10206,7 @@ index 32f1997e0..9a5af8db0 100644
      var overrideFactor: Decimal = 0.8
      var fattyMeals: Bool = false
      var fattyMealFactor: Decimal = 0.7
-@@ -365,6 +366,13 @@ extension TrioSettings: Decodable {
+@@ -381,6 +382,13 @@ extension TrioSettings: Decodable {
              settings.watchComplicationColorMode = value
          }
  
@@ -10210,10 +10221,10 @@ index 32f1997e0..9a5af8db0 100644
              settings.displayPresets = displayPresets
          }
 diff --git a/Trio/Sources/Models/WatchMessageKeys.swift b/Trio/Sources/Models/WatchMessageKeys.swift
-index 6c296274e..d6741ff47 100644
+index d0236fb8d..c232c936c 100644
 --- a/Trio/Sources/Models/WatchMessageKeys.swift
 +++ b/Trio/Sources/Models/WatchMessageKeys.swift
-@@ -66,6 +66,9 @@ enum WatchMessageKeys {
+@@ -67,6 +67,9 @@ enum WatchMessageKeys {
      static let complicationColorMode = "complicationColorMode"
      static let complicationRingStops = "complicationRingStops"
  
@@ -10224,10 +10235,10 @@ index 6c296274e..d6741ff47 100644
      static let snoozeDuration = "snoozeDuration"
      static let snoozeUntilDate = "snoozeUntilDate"
 diff --git a/Trio/Sources/Models/WatchState.swift b/Trio/Sources/Models/WatchState.swift
-index 7fa9a0599..bf0efa163 100644
+index 2afc13701..760d7eb0a 100644
 --- a/Trio/Sources/Models/WatchState.swift
 +++ b/Trio/Sources/Models/WatchState.swift
-@@ -36,6 +36,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
+@@ -37,6 +37,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
      var complicationStaleMinutes: Int = WatchComplicationDefaults.staleMinutes
      var complicationColorMode: WatchComplicationColorMode = WatchComplicationDefaults.colorMode
      var complicationRingStops: [ComplicationRingStop] = []
@@ -10235,7 +10246,7 @@ index 7fa9a0599..bf0efa163 100644
  
      // Forecast options
      var showForecast: Bool = false
-@@ -96,6 +97,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
+@@ -102,6 +103,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
              lhs.complicationStaleMinutes == rhs.complicationStaleMinutes &&
              lhs.complicationColorMode == rhs.complicationColorMode &&
              lhs.complicationRingStops == rhs.complicationRingStops &&
@@ -10243,7 +10254,7 @@ index 7fa9a0599..bf0efa163 100644
              lhs.showForecast == rhs.showForecast &&
              lhs.isForecastCone == rhs.isForecastCone &&
              lhs.forecastStartDate == rhs.forecastStartDate &&
-@@ -137,6 +139,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
+@@ -144,6 +146,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
          hasher.combine(complicationStaleMinutes)
          hasher.combine(complicationColorMode)
          hasher.combine(complicationRingStops)
@@ -10252,16 +10263,17 @@ index 7fa9a0599..bf0efa163 100644
          hasher.combine(isForecastCone)
          hasher.combine(watchSensorConfiguration)
 diff --git a/Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift b/Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift
-index 94a0108db..34f3c75e5 100644
+index 16e52311b..16883e84f 100644
 --- a/Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift
 +++ b/Trio/Sources/Modules/Home/View/Header/CurrentGlucoseView.swift
-@@ -418,7 +418,7 @@ struct TriangleShape: View {
-     let color: Color
+@@ -435,7 +435,8 @@ struct TriangleShape: View {
+     var cutouts = 0
  
      var body: some View {
--        Triangle()
+-        Triangle().fill(color)
 +        GlucoseTrendTriangle()
-             .fill(color)
++            .fill(color)
+             .overlay { CutArrow(cutouts: cutouts).fill(colorScheme == .dark ? Color.bgDarkBlue : Color(.systemGray6)) }
              .frame(width: 35, height: 35)
              .rotationEffect(.degrees(90))
 diff --git a/Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift b/Trio/Sources/Modules/WatchConfig/View/GlucoseBobbleComplicationSettingsView.swift
@@ -10392,7 +10404,7 @@ index 000000000..ad3ffb7bf
 +    }
 +}
 diff --git a/Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift b/Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift
-index ccc9bb35a..36cfe2af1 100644
+index c169ded7d..d56271fda 100644
 --- a/Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift
 +++ b/Trio/Sources/Modules/WatchConfig/View/WatchConfigAppleWatchView.swift
 @@ -6,13 +6,13 @@ struct WatchConfigAppleWatchView: BaseView {
@@ -10411,7 +10423,7 @@ index ccc9bb35a..36cfe2af1 100644
      )
      static let contactImageHint = String(
          localized: "Use this when the Trio complications fall behind. Your watch only lets complications update a few times an hour, so they can show old numbers. The Contact Image does not have this limit: it changes with every new reading.\n\nTrio draws your data into the photo of a contact on your iPhone. You pick what it shows, like glucose, trend, IOB, COB or the last loop. Add that contact to a watch face with the Contacts complication."
-@@ -238,12 +238,39 @@ struct WatchConfigAppleWatchView: BaseView {
+@@ -325,12 +325,39 @@ struct WatchConfigAppleWatchView: BaseView {
                  }
              }.listRowBackground(Color.chart)
  
@@ -10452,10 +10464,10 @@ index ccc9bb35a..36cfe2af1 100644
                  header: Text("Contact Image"),
                  footer: hintRow(
 diff --git a/Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift b/Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift
-index 24e67f827..a480e2fdc 100644
+index e32f15b5f..8e6bf5f37 100644
 --- a/Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift
 +++ b/Trio/Sources/Modules/WatchConfig/WatchConfigStateModel.swift
-@@ -22,6 +22,9 @@ extension WatchConfig {
+@@ -25,6 +25,9 @@ extension WatchConfig {
          @Published var complicationStaleMinutes: Int = WatchComplicationDefaults.staleMinutes
          @Published var complicationColorMode: WatchComplicationColorMode = WatchComplicationDefaults.colorMode
          @Published var complicationRingStops: [ComplicationRingStop] = []
@@ -10465,7 +10477,7 @@ index 24e67f827..a480e2fdc 100644
  
          /// Garmin watch settings containing all watch-related configuration
          @Published var garminSettings = GarminWatchSettings()
-@@ -43,12 +46,36 @@ extension WatchConfig {
+@@ -51,12 +54,36 @@ extension WatchConfig {
              }
              subscribeSetting(\.watchComplicationStaleMinutes, on: $complicationStaleMinutes) { complicationStaleMinutes = $0 }
              subscribeSetting(\.watchComplicationColorMode, on: $complicationColorMode) { complicationColorMode = $0 }
@@ -11341,10 +11353,10 @@ index 000000000..3a20e81b5
 +    }
 +}
 diff --git a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-index 27d3deade..123c92743 100644
+index af37596ec..ae9d4887b 100644
 --- a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
 +++ b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-@@ -64,6 +64,23 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -66,6 +66,23 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
      private var pendingPushSince: Date?
      /// Longest wait for a running loop.
      private static let maxLoopWait: TimeInterval = 30
@@ -11368,7 +11380,7 @@ index 27d3deade..123c92743 100644
  
      typealias PumpEvent = PumpEventStored.EventType
  
-@@ -96,7 +113,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -98,7 +115,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
          glucoseStorage.updatePublisher
              .receive(on: DispatchQueue.global(qos: .background))
              .sink { [weak self] _ in
@@ -11377,7 +11389,7 @@ index 27d3deade..123c92743 100644
              }
              .store(in: &subscriptions)
  
-@@ -111,14 +128,98 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -113,14 +130,98 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
      }
  
      /// Bundles triggers that land together.
@@ -11480,7 +11492,7 @@ index 27d3deade..123c92743 100644
      }
  
      /// Waits for a running loop, capped. Only on `queue`.
-@@ -126,10 +227,20 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -128,10 +229,20 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
          queue.asyncAfter(deadline: .now() + delay) { [weak self] in
              guard let self, let since = self.pendingPushSince else { return }
              if self.apsManager.isLooping.value, Date().timeIntervalSince(since) < Self.maxLoopWait {
@@ -11501,7 +11513,7 @@ index 27d3deade..123c92743 100644
              Task {
                  await self.pushWatchState()
              }
-@@ -138,6 +249,13 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -140,6 +251,13 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
  
      private func pushWatchState() async {
          guard let state = await setupWatchState() else { return }
@@ -11515,15 +11527,15 @@ index 27d3deade..123c92743 100644
          await sendDataToWatch(state)
      }
  
-@@ -387,6 +505,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -413,6 +531,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
                  watchState.complicationSecondaryValue = self.settingsManager.settings.watchComplicationSecondaryValue
                  watchState.complicationStaleMinutes = self.settingsManager.settings.watchComplicationStaleMinutes
                  watchState.complicationColorMode = self.settingsManager.settings.watchComplicationColorMode
 +                watchState.glucoseBobbleComplication = self.settingsManager.settings.glucoseBobbleComplication
  
                  watchState.useCriticalAlertsWatch = self.settingsManager.settings.useCriticalAlertsWatch
-                 watchState.showForecast = self.settingsManager.settings.showForecastWatch
-@@ -626,6 +745,10 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+                 watchState.watchBatteryToNightscout = self.settingsManager.settings.watchBatteryToNightscout
+@@ -646,6 +765,10 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
  
          dictionary[WatchMessageKeys.forecastData] = forecastData
  
@@ -11532,9 +11544,9 @@ index 27d3deade..123c92743 100644
 +        }
 +
          dictionary[WatchMessageKeys.useCriticalAlertsWatch] = state.useCriticalAlertsWatch
+         dictionary[WatchMessageKeys.watchBatteryToNightscout] = state.watchBatteryToNightscout
          dictionary[WatchMessageKeys.watchSensorConfiguration] = state.watchSensorConfiguration
-         dictionary[WatchMessageKeys.watchReadsSensor] = state.watchReadsSensor
-@@ -650,7 +773,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -672,7 +795,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
      /// - Parameter state: Current WatchState containing glucose data to be sent
      @MainActor func sendDataToWatch(_ state: WatchState) async {
          guard let session = session, let payload = buildWatchStatePayload(state) else { return }
@@ -11550,7 +11562,7 @@ index 27d3deade..123c92743 100644
  
          // Reachable means foreground: also send a message.
          guard session.isReachable else {
-@@ -693,14 +823,30 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -715,14 +845,30 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
          return Self.watchStateToDictionary(from: state)
      }
  
@@ -11582,7 +11594,7 @@ index 27d3deade..123c92743 100644
      @MainActor private func transferComplicationIfDue(_ session: WatchStateTransport, payload: [String: Any]) {
          let now = Date()
          guard session.isComplicationEnabled, ComplicationTransferBudget.isTransferDue(
-@@ -708,12 +854,25 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -730,12 +876,25 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
              lastTransfer: lastComplicationTransferDate,
              remainingTransfers: session.remainingComplicationUserInfoTransfers
          ) else { return }

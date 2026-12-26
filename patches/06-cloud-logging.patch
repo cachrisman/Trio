@@ -1,35 +1,25 @@
-From d4ea6dcc8a0813a343b7070296f461dded8430e7 Mon Sep 17 00:00:00 2001
+From 335b52f454a3094dab516a1333673b6433ed5c2e Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Fri, 13 Nov 2026 19:57:31 +0100
+Date: Sat, 26 Dec 2026 08:32:06 +0100
 Subject: [PATCH] feat: cloud-logging
 
-Trio-Patch-Source-Branch: feature/cloud-logging
-Trio-Patch-Base: dc533adfeee98cf51f53a455a9fae7bbdaece77b
-Trio-Patch-Feature-Tip: 4671ba0fdbf6a7752e0b93b5d11d6f41b6035dac
-Trio-Patch-Generated: 2026-11-13T18:57:19Z
+Trio-Patch-Source-Branch: sync11017/06
+Trio-Patch-Base: 870de90966727df4d7fe620ae5228fa538c67c01
+Trio-Patch-Feature-Tip: 6d37fb5161dc3d3b2c7d0b2a3a57b8cf78ed7b15
+Trio-Patch-Generated: 2026-12-26T07:31:54Z
 Trio-Patch-Source-Commits:
- fc417ef5189f50f479dea4579a726fa7dc6677e6 feat: ns-richer-settings
- c7c8d208badaa588d5eb2050dd74ef4487ce4efe feat: g7-reading-time-with-seconds
- d915e6309ac10843ec2e66f6e4e9b16e2726b8ef feat: watch-error-reporting
- cd08bec1244e4e360ef26679f706608f98f41942 feat: cloud-logging
- 47b993221c3ae0075030eeb62bbb1ccee1672db6 Merge dev (1.0.0.3) into feature/cloud-logging
- 2ff4c78e54729f5a5e35d1c9f4bb8e3304c9c4d1 cloud logging: cap each upload pass at entry boundaries so multi-line entries are never split (TRIO-040)
- e7ca9cb159f39c54884ec3d20e7ea102fccf1bb2 Merge dev (1.0.2.59) into feature/cloud-logging; tree = dev + patches 01-05
- 2915659d3c978f9530306125a2f1e87c5f113904 cloud logging: rebuild as a LogSink tee on upstream's log pipeline
- ded8f582e0013c722cab34acb51d1118910b1009 cloud logging: forward alert acks and text, determination reasons and device-log errors to BetterStack (TRIO-102)
- 5b9aae3a589cf8531df1e773eaccadb011c52f40 cloud logging: start the determination observer from CloudLogUploadService, not TrioApp (TRIO-102)
- 4671ba0fdbf6a7752e0b93b5d11d6f41b6035dac cloud logging: drop rows a permanent 4xx rejects instead of stalling the queue, and report each drop (TRIO-039)
+ c62b8f8cdbdb51dc8f96541bc7b06cedf5cfb5ae feat: ns-richer-settings
+ e4d876ce06ee83cf0b24a12399f5d6039fa4f806 feat: g7-reading-time-with-seconds
+ d1ff7ca988cf2af2e507792a8ff1a2235ccc270f feat: glucose-bobble-shared
+ 6de06e6cd1f2d5d5ba5ec249ef35f9d664c67659 feat: watch-error-reporting
+ 6d37fb5161dc3d3b2c7d0b2a3a57b8cf78ed7b15 feat: cloud-logging
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- f19d9363a9ac847de8e6c12a5acd685d05be56fa
- bca2c9a93345d165f68dc257dd7cee8ca4cee7fc
- d64aec69341345cffa16e72b239ed51922d813e4
- 155ae686f2d7b0cac8d1446cb5acca53e406843d
- 0d10d2820f2c0b25f8973380913b37431d5c2fe6
- 7ab8129126244d626529ebd0f2d0681999b4e663
- ae3d22bc2ee2c8958b7473917658e59bc953160a
- 4f88bf956d5fbddd47dc9b8a77c3ed57f32f6b39
- 1219eabd3da45db4ccdfe23f408841605a9d8863
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
+ 6ebe20ffda05645805f610009bfab059e55cfe17
+ bd3df0524dc405c567b2d7ec404ab5998b882173
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
+ 3bcd0cd589bb5a0fa628fdb8e9cab4755fc0863d
 ---
  Trio/Sources/Application/AppDelegate.swift    |  25 +-
  Trio/Sources/Application/TrioApp.swift        |   3 +-
@@ -118,18 +108,18 @@ index a597e09e3..2e0dde9b5 100644
  
      func application(
 diff --git a/Trio/Sources/Application/TrioApp.swift b/Trio/Sources/Application/TrioApp.swift
-index 2410c8597..dcb8762f6 100644
+index 043e3f44d..eebefa2ab 100644
 --- a/Trio/Sources/Application/TrioApp.swift
 +++ b/Trio/Sources/Application/TrioApp.swift
-@@ -80,6 +80,7 @@ extension Notification.Name {
+@@ -78,6 +78,7 @@ extension Notification.Name {
          _ = resolver.resolve(BluetoothStateManager.self)!
          _ = resolver.resolve(PluginManager.self)!
          _ = resolver.resolve(AlertPermissionsChecker.self)!
 +        _ = resolver.resolve(CloudLogUploadService.self)!
-         if #available(iOS 16.2, *) {
-             _ = resolver.resolve(LiveActivityManager.self)!
-         }
-@@ -128,7 +129,7 @@ extension Notification.Name {
+         _ = resolver.resolve(LiveActivityManager.self)!
+         _ = resolver.resolve(IOBService.self)!
+         _ = resolver.resolve(MealTimeReminderService.self)!
+@@ -125,7 +126,7 @@ extension Notification.Name {
      }
  
      init() {
@@ -139,7 +129,7 @@ index 2410c8597..dcb8762f6 100644
  
          let notificationCenter = Foundation.NotificationCenter.default
 diff --git a/Trio/Sources/Assemblies/ServiceAssembly.swift b/Trio/Sources/Assemblies/ServiceAssembly.swift
-index a6a9f4fe6..e5c830b9c 100644
+index 735a9cc37..243aaa4b0 100644
 --- a/Trio/Sources/Assemblies/ServiceAssembly.swift
 +++ b/Trio/Sources/Assemblies/ServiceAssembly.swift
 @@ -21,6 +21,8 @@ final class ServiceAssembly: Assembly {
@@ -148,9 +138,9 @@ index a6a9f4fe6..e5c830b9c 100644
          container.register(AlertPermissionsChecker.self) { r in AlertPermissionsChecker(resolver: r) }
 +        container.register(CloudLogUploadService.self) { _ in CloudLogUploadService() }
 +            .inObjectScope(.container)
-         if #available(iOS 16.2, *) {
-             container.register(LiveActivityManager.self) { r in
-                 LiveActivityManager(resolver: r)
+         container.register(LiveActivityManager.self) { r in
+             LiveActivityManager(resolver: r)
+         }
 diff --git a/Trio/Sources/Helpers/AppTerminationTracker.swift b/Trio/Sources/Helpers/AppTerminationTracker.swift
 new file mode 100644
 index 000000000..95f56d418
@@ -2200,10 +2190,10 @@ index 000000000..51ddd986f
 +    }
 +}
 diff --git a/Trio/Sources/Logger/DeviceLog/DeviceLogStore.swift b/Trio/Sources/Logger/DeviceLog/DeviceLogStore.swift
-index 2c5703199..61739e659 100644
+index 5f257c124..38f99da1d 100644
 --- a/Trio/Sources/Logger/DeviceLog/DeviceLogStore.swift
 +++ b/Trio/Sources/Logger/DeviceLog/DeviceLogStore.swift
-@@ -82,6 +82,11 @@ final class DeviceLogStore: @unchecked Sendable {
+@@ -76,6 +76,11 @@ final class DeviceLogStore: @unchecked Sendable {
          message: String,
          completion: ((Error?) -> Void)? = nil
      ) {
@@ -2216,7 +2206,7 @@ index 2c5703199..61739e659 100644
          queue.async {
              if let deviceLog = self.deviceLog {
 diff --git a/Trio/Sources/Logger/Export/LogExport.swift b/Trio/Sources/Logger/Export/LogExport.swift
-index f81295c7e..ff0b34766 100644
+index 2c2a57a4d..c720087fd 100644
 --- a/Trio/Sources/Logger/Export/LogExport.swift
 +++ b/Trio/Sources/Logger/Export/LogExport.swift
 @@ -239,7 +239,7 @@ final class LogExport: Injectable {
@@ -2229,10 +2219,10 @@ index f81295c7e..ff0b34766 100644
              value.flatMap { numberFormatter.string(from: $0) }
          }
 diff --git a/Trio/Sources/Modules/Settings/SettingItems.swift b/Trio/Sources/Modules/Settings/SettingItems.swift
-index 67b787314..ad0d5ea3d 100644
+index fa017623f..7b99fef43 100644
 --- a/Trio/Sources/Modules/Settings/SettingItems.swift
 +++ b/Trio/Sources/Modules/Settings/SettingItems.swift
-@@ -430,6 +430,12 @@ enum SettingItems {
+@@ -445,6 +445,12 @@ enum SettingItems {
              ],
              path: ["Services", "Nightscout", "Fetch and Remote Control"]
          ),
@@ -2414,10 +2404,10 @@ index 4c595ff8e..2bbd74fb1 100644
                          Text("Apple Health").navigationLink(to: .healthkit, from: self)
                      }
 diff --git a/Trio/Sources/Router/Screen.swift b/Trio/Sources/Router/Screen.swift
-index b7d111602..76e4ab666 100644
+index d259fa09f..317c385a4 100644
 --- a/Trio/Sources/Router/Screen.swift
 +++ b/Trio/Sources/Router/Screen.swift
-@@ -43,6 +43,7 @@ enum Screen: Identifiable, Hashable {
+@@ -46,6 +46,7 @@ enum Screen: Identifiable, Hashable {
      case calendarEventSettings
      case contactImage
      case serviceSettings
@@ -2425,7 +2415,7 @@ index b7d111602..76e4ab666 100644
      case remoteControlConfig
      case autosensSettings
      case smbSettings
-@@ -155,6 +156,8 @@ extension Screen {
+@@ -173,6 +174,8 @@ extension Screen {
              ContactImage.RootView(resolver: resolver)
          case .serviceSettings:
              ServicesView(resolver: resolver, state: Settings.StateModel())
@@ -2435,10 +2425,10 @@ index b7d111602..76e4ab666 100644
              AutosensSettings.RootView(resolver: resolver)
          case .smbSettings:
 diff --git a/Trio/Sources/Services/Alerts/TrioAlertManager.swift b/Trio/Sources/Services/Alerts/TrioAlertManager.swift
-index a4d3ddedd..512d02c68 100644
+index 79039d34a..176ef05c9 100644
 --- a/Trio/Sources/Services/Alerts/TrioAlertManager.swift
 +++ b/Trio/Sources/Services/Alerts/TrioAlertManager.swift
-@@ -216,7 +216,10 @@ final class BaseTrioAlertManager: TrioAlertManager, Injectable {
+@@ -228,7 +228,10 @@ final class BaseTrioAlertManager: TrioAlertManager, Injectable {
      // MARK: - Issue / Retract
  
      func issueAlert(_ alert: Alert) {
@@ -2450,7 +2440,7 @@ index a4d3ddedd..512d02c68 100644
  
          let now = Date()
          let fireDate: Date
-@@ -360,6 +363,7 @@ final class BaseTrioAlertManager: TrioAlertManager, Injectable {
+@@ -373,6 +376,7 @@ final class BaseTrioAlertManager: TrioAlertManager, Injectable {
      // MARK: - Acknowledgement
  
      func handleAcknowledgement(identifier: Alert.Identifier) {
@@ -2458,7 +2448,7 @@ index a4d3ddedd..512d02c68 100644
          modalScheduler.unschedule(identifier: identifier)
          userNotificationScheduler.unschedule(identifier: identifier)
          Task { @MainActor in
-@@ -421,12 +425,17 @@ final class BaseTrioAlertManager: TrioAlertManager, Injectable {
+@@ -434,12 +438,17 @@ final class BaseTrioAlertManager: TrioAlertManager, Injectable {
          // The snooze path acknowledges too, so history and the issuing device
          // still see the user's response.
          let duration = Self.snoozeDuration(forActionIdentifier: response.actionIdentifier)
@@ -2476,14 +2466,14 @@ index a4d3ddedd..512d02c68 100644
          for entry in outstanding {
              let identifier = Alert.Identifier(
                  managerIdentifier: entry.managerIdentifier,
-@@ -549,6 +558,7 @@ extension BaseTrioAlertManager: TrioModalAlertResponder, TrioUserNotificationAle
+@@ -599,6 +608,7 @@ extension BaseTrioAlertManager: TrioModalAlertResponder, TrioUserNotificationAle
      func requestSnooze(identifier: Alert.Identifier, duration: TimeInterval) {
          // Dismissal is the user's response — full ack (history + device) first.
          handleAcknowledgement(identifier: identifier)
 +        info(.alerts, "Alert \(identifier.value) snoozed for \(Int(duration))s")
          let untilDate = duration > 0 ? Date().addingTimeInterval(duration) : .distantPast
-         if let glucoseType = GlucoseAlertType(slug: identifier.alertIdentifier) {
-             broadcaster.notify(GlucoseSnoozeObserver.self, on: .main) { (observer: GlucoseSnoozeObserver) in
+         switch Self.dismissalSnoozeScope(for: identifier) {
+         case .acknowledgeOnly:
 diff --git a/TrioTests/Logging/CloudLogForwardingTests.swift b/TrioTests/Logging/CloudLogForwardingTests.swift
 new file mode 100644
 index 000000000..46f57c447

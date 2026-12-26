@@ -1,42 +1,42 @@
-From 2b7f8d360201b82090477b64d4ae3af39a27561f Mon Sep 17 00:00:00 2001
+From b63224a2228e6d9299e6daee3167c1886c3c9a37 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 07:15:21 +0100
+Date: Sat, 26 Dec 2026 08:32:29 +0100
 Subject: [PATCH] feat: watch-session-crash-guard
 
-Trio-Patch-Source-Branch: hstack/10
-Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 0cbf2606113f169bf155791abe1cce58c1d07316
-Trio-Patch-Generated: 2026-12-06T06:15:12Z
+Trio-Patch-Source-Branch: sync11017/10
+Trio-Patch-Base: 870de90966727df4d7fe620ae5228fa538c67c01
+Trio-Patch-Feature-Tip: 969d4ee0ea5b208454946ff180233ce3a8bacd64
+Trio-Patch-Generated: 2026-12-26T07:32:17Z
 Trio-Patch-Source-Commits:
- 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
- baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
- b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
- f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
- eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
- a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 30313220988272a8e205d04fe6d95e13daf4e04a feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
- 0cbf2606113f169bf155791abe1cce58c1d07316 feat: watch-session-crash-guard
+ c62b8f8cdbdb51dc8f96541bc7b06cedf5cfb5ae feat: ns-richer-settings
+ e4d876ce06ee83cf0b24a12399f5d6039fa4f806 feat: g7-reading-time-with-seconds
+ d1ff7ca988cf2af2e507792a8ff1a2235ccc270f feat: glucose-bobble-shared
+ 6de06e6cd1f2d5d5ba5ec249ef35f9d664c67659 feat: watch-error-reporting
+ 6d37fb5161dc3d3b2c7d0b2a3a57b8cf78ed7b15 feat: cloud-logging
+ 51a9be91a33fc0c82b86df0d7f58f800d83bd9bb feat: patch-metadata
+ 01b67d881f2c64aaa509b595174d9acc720b5d7e feat: watch-g7
+ 969d4ee0ea5b208454946ff180233ce3a8bacd64 feat: watch-session-crash-guard
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- efaa70377dc47f20c493d15a726090aa5985f291
- 1dc21aeb4ede43fe20902773c9b09960922f1dac
- b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
+ 6ebe20ffda05645805f610009bfab059e55cfe17
+ bd3df0524dc405c567b2d7ec404ab5998b882173
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
- 815ce2ef64cfa0001275cb75a9eff3a259cb1509
+ 3bcd0cd589bb5a0fa628fdb8e9cab4755fc0863d
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 0b61f9fd738dce177971766ecd2eb26107edf8fc
- 0e451418c463ad17682bda785df648e0892d9781
+ 91e6fb4f636b446346afac766237242bb15dcf16
+ 0e11723be024ec7d7323d21ed84877afc9c60f09
 ---
  Trio/Sources/Application/TrioApp.swift        | 39 +++++++++++++------
  .../WatchManager/AppleWatchManager.swift      | 20 +++-------
  2 files changed, 33 insertions(+), 26 deletions(-)
 
 diff --git a/Trio/Sources/Application/TrioApp.swift b/Trio/Sources/Application/TrioApp.swift
-index e85997032..4665056a9 100644
+index eebefa2ab..678a2ae4d 100644
 --- a/Trio/Sources/Application/TrioApp.swift
 +++ b/Trio/Sources/Application/TrioApp.swift
-@@ -65,24 +65,39 @@ extension Notification.Name {
-         LockedResolver(resolver: assembler.resolver, lock: resolverLock)
+@@ -63,23 +63,38 @@ extension Notification.Name {
+         return container.synchronize()
      }
  
 +    /// Resolves a service, logging instead of crashing when it is missing.
@@ -71,6 +71,7 @@ index e85997032..4665056a9 100644
 -        _ = resolver.resolve(PluginManager.self)!
 -        _ = resolver.resolve(AlertPermissionsChecker.self)!
 -        _ = resolver.resolve(CloudLogUploadService.self)!
+-        _ = resolver.resolve(LiveActivityManager.self)!
 +        resolveOrLog(CalendarManager.self)
 +        resolveOrLog(UserNotificationsManager.self)
 +        resolveOrLog(WatchManager.self)
@@ -81,17 +82,15 @@ index e85997032..4665056a9 100644
 +        resolveOrLog(PluginManager.self)
 +        resolveOrLog(AlertPermissionsChecker.self)
 +        resolveOrLog(CloudLogUploadService.self)
-         if #available(iOS 16.2, *) {
--            _ = resolver.resolve(LiveActivityManager.self)!
-+            resolveOrLog(LiveActivityManager.self)
-         }
++        resolveOrLog(LiveActivityManager.self)
          _ = resolver.resolve(IOBService.self)!
          _ = resolver.resolve(MealTimeReminderService.self)!
+         _ = resolver.resolve(GlucoseAlertCoordinator.self)!
 diff --git a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-index 123c92743..7a470ba4a 100644
+index ae9d4887b..53ffd989a 100644
 --- a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
 +++ b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-@@ -299,16 +299,6 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -301,16 +301,6 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
          }
      }
  
@@ -108,7 +107,7 @@ index 123c92743..7a470ba4a 100644
      /// Prepares the current state data to be sent to the Watch
      /// - Returns: WatchState containing current glucose readings and trends and determination infos for displaying cob and iob in the view, or nil when there is nothing to send
      func setupWatchState() async -> WatchState? {
-@@ -905,6 +895,11 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -927,6 +917,11 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
              return
          }
  
@@ -120,7 +119,7 @@ index 123c92743..7a470ba4a 100644
          info(.watch, "Watch session activated, state \(activationState.rawValue), reachable: \(session.isReachable)")
  
          // Try to send initial data after activation
-@@ -1118,10 +1113,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -1146,10 +1141,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
          // A reachable watch asks for the state itself.
          guard !session.isReachable else { return }
  
@@ -131,7 +130,7 @@ index 123c92743..7a470ba4a 100644
 +        debug(.watch, "Watch became unreachable, waiting for the system to reconnect")
      }
  
-     /// Processes bolus requests received from the Watch
+     /// Checks the Watch Usage Mode before a watch action runs and rejects the request if it is not allowed.
 -- 
 2.56.0
 

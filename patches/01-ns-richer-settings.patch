@@ -1,25 +1,22 @@
-From 4c5dc3d50b3890ba6d346e3788c3e92fab0bf99d Mon Sep 17 00:00:00 2001
-From: Trio Build Bot <build-bot@users.noreply.github.com>
-Date: Wed, 16 Sep 2026 13:18:02 +0200
+From 10add41d5a059e5b59f74055a9288c95365b3a39 Mon Sep 17 00:00:00 2001
+From: Trio Patch Bot <patch-bot@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 23:34:07 +0100
 Subject: [PATCH] feat: ns-richer-settings
 
-Trio-Patch-Source-Branch: feature/ns-richer-settings
-Trio-Patch-Base: 227d9cf2883548ab0b1c6261db0c8a788eb29842
-Trio-Patch-Feature-Tip: 8e339387239e12bd711f6181a1d677879ba141a2
-Trio-Patch-Generated: 2026-09-16T11:17:50Z
+Trio-Patch-Source-Branch: sync110/01
+Trio-Patch-Base: 9a157e47bb6fb9ebf083566c34897e94c956d61a
+Trio-Patch-Feature-Tip: 92a6c8dcf037cb919069030d5bc0e93f217ca419
+Trio-Patch-Generated: 2026-12-20T22:33:56Z
 Trio-Patch-Source-Commits:
- 53ac829f5ef436c0f39e72d97eaff2a9da665b98 feat: ns-richer-settings
- 26d560d0040aaaa153a435a191a38046423eb9e5 Extend Nightscout trioSettings with remaining treatment prefs.
- 8e339387239e12bd711f6181a1d677879ba141a2 Merge dev (1.0.0.3) into feature/ns-richer-settings
+ 92a6c8dcf037cb919069030d5bc0e93f217ca419 feat: ns-richer-settings
+Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- ee4fda53fe1f87c338ca7d73ed1ac5e9761fa09c
- 81b01addc8d4ef227d05cb28521816e521cfc3f9
- 0e0174ba6ac9b1106fd3848d005d84e97153f97a
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
 ---
- .../Models/NightscoutAlgorithmSettings.swift  |  93 ++++++++++++++
+ .../Models/NightscoutAlgorithmSettings.swift  |  93 +++++++++++++++
  Trio/Sources/Models/NightscoutStatus.swift    |   2 +
- .../Nightscout/NightscoutManager.swift        | 114 +++++++++++++++++-
- 3 files changed, 208 insertions(+), 1 deletion(-)
+ .../Nightscout/NightscoutManager.swift        | 112 ++++++++++++++++++
+ 3 files changed, 207 insertions(+)
  create mode 100644 Trio/Sources/Models/NightscoutAlgorithmSettings.swift
 
 diff --git a/Trio/Sources/Models/NightscoutAlgorithmSettings.swift b/Trio/Sources/Models/NightscoutAlgorithmSettings.swift
@@ -122,7 +119,7 @@ index 000000000..88ddb6d0e
 +    let maxBasal: Decimal?
 +}
 diff --git a/Trio/Sources/Models/NightscoutStatus.swift b/Trio/Sources/Models/NightscoutStatus.swift
-index f4c06557e..4760dd8f9 100644
+index fd56dfb3d..7a39f7bb8 100644
 --- a/Trio/Sources/Models/NightscoutStatus.swift
 +++ b/Trio/Sources/Models/NightscoutStatus.swift
 @@ -5,6 +5,8 @@ struct NightscoutStatus: JSON {
@@ -131,14 +128,14 @@ index f4c06557e..4760dd8f9 100644
      let uploader: Uploader
 +    /// Trio‑specific advanced algorithm settings (optional).
 +    let trioSettings: NightscoutAlgorithmSettings?
+     var watchBattery: WatchBattery? = nil
  }
  
- struct OpenAPSStatus: JSON {
 diff --git a/Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift b/Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift
-index bcf71a1dc..a2506e5d6 100644
+index 052215d17..feb454fb1 100644
 --- a/Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift
 +++ b/Trio/Sources/Services/Network/Nightscout/NightscoutManager.swift
-@@ -681,11 +681,100 @@ final class BaseNightscoutManager: NightscoutManager, Injectable {
+@@ -714,11 +714,100 @@ final class BaseNightscoutManager: NightscoutManager, Injectable {
              battery: Int(batteryLevel * 100),
              isCharging: batteryState == .charging || batteryState == .full
          )
@@ -234,14 +231,13 @@ index bcf71a1dc..a2506e5d6 100644
              device: NightscoutTreatment.local,
              openaps: openapsStatus,
              pump: pump,
--            uploader: uploader
-+            uploader: uploader,
-+            trioSettings: trioSettings
+             uploader: uploader,
++            trioSettings: trioSettings,
+             watchBattery: settingsManager.settings.watchBatteryToNightscout ? WatchBatteryStore.latest : nil
          )
  
-         do {
-@@ -1357,6 +1446,29 @@ final class BaseNightscoutManager: NightscoutManager, Injectable {
- //            await uploadTreatments([noteTreatment], fileToSave: OpenAPS.Nightscout.uploadedNotes)
+@@ -1410,6 +1499,29 @@ final class BaseNightscoutManager: NightscoutManager, Injectable {
+             warning(.nightscout, "Therapy profile upload failed", error: error)
          }
      }
 +
@@ -271,5 +267,5 @@ index bcf71a1dc..a2506e5d6 100644
  
  extension Array {
 -- 
-2.55.0
+2.56.0
 

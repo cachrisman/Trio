@@ -1,48 +1,48 @@
-From 5fffe4b3643fb5b1a1da043ed40cdc04ab8b0db7 Mon Sep 17 00:00:00 2001
+From b1734f9594c2f32f46f53c781040086501ff8870 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 07:15:50 +0100
+Date: Sat, 26 Dec 2026 08:32:51 +0100
 Subject: [PATCH] feat: treatments-bolus-mode
 
-Trio-Patch-Source-Branch: hstack/16
-Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 7492f72ab203bc7b7de254de0925fb9d46827140
-Trio-Patch-Generated: 2026-12-06T06:15:41Z
+Trio-Patch-Source-Branch: sync11017/16
+Trio-Patch-Base: 870de90966727df4d7fe620ae5228fa538c67c01
+Trio-Patch-Feature-Tip: eb8bf4a3a0d2d61d344597f7cbdb4235e7baaf96
+Trio-Patch-Generated: 2026-12-26T07:32:39Z
 Trio-Patch-Source-Commits:
- 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
- baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
- b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
- f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
- eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
- a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 30313220988272a8e205d04fe6d95e13daf4e04a feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
- 0cbf2606113f169bf155791abe1cce58c1d07316 feat: watch-session-crash-guard
- 5d16921bed7beeb81c028bb29fcce73196b94746 feat: phone-ble-observer-telemetry
- 339f7853774c67577a60d98b476556f901bdbcdc feat: temp-target-default-tab
- c7c7c72426c707d0add18ee90bb9e8e5b8ad3d7f feat: ns-backfill-on-pull
- 7492f72ab203bc7b7de254de0925fb9d46827140 feat: treatments-bolus-mode
+ c62b8f8cdbdb51dc8f96541bc7b06cedf5cfb5ae feat: ns-richer-settings
+ e4d876ce06ee83cf0b24a12399f5d6039fa4f806 feat: g7-reading-time-with-seconds
+ d1ff7ca988cf2af2e507792a8ff1a2235ccc270f feat: glucose-bobble-shared
+ 6de06e6cd1f2d5d5ba5ec249ef35f9d664c67659 feat: watch-error-reporting
+ 6d37fb5161dc3d3b2c7d0b2a3a57b8cf78ed7b15 feat: cloud-logging
+ 51a9be91a33fc0c82b86df0d7f58f800d83bd9bb feat: patch-metadata
+ 01b67d881f2c64aaa509b595174d9acc720b5d7e feat: watch-g7
+ 969d4ee0ea5b208454946ff180233ce3a8bacd64 feat: watch-session-crash-guard
+ e91a18a43680b44e6a2988c1c520c5efc530bc37 feat: phone-ble-observer-telemetry
+ c5ed64803a62b055d87673e4cc8c3a312de73c25 feat: temp-target-default-tab
+ c4acb9227c464853795d2d4d885dcd12d8a79d05 feat: ns-backfill-on-pull
+ eb8bf4a3a0d2d61d344597f7cbdb4235e7baaf96 feat: treatments-bolus-mode
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- efaa70377dc47f20c493d15a726090aa5985f291
- 1dc21aeb4ede43fe20902773c9b09960922f1dac
- b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
+ 6ebe20ffda05645805f610009bfab059e55cfe17
+ bd3df0524dc405c567b2d7ec404ab5998b882173
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
- 815ce2ef64cfa0001275cb75a9eff3a259cb1509
+ 3bcd0cd589bb5a0fa628fdb8e9cab4755fc0863d
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 0b61f9fd738dce177971766ecd2eb26107edf8fc
- 0e451418c463ad17682bda785df648e0892d9781
+ 91e6fb4f636b446346afac766237242bb15dcf16
+ 0e11723be024ec7d7323d21ed84877afc9c60f09
  5d2e2b24674b6e763a152615dc7d20dea086dc5c
  492b650f7cb97b4fe97aa75b97efe926e26cac36
- d0b1b78e21bbbf6a4947dceacdf34c8dfdf7239d
- bfa375b13f668fa87e5503356139c58af90f13a2
+ d6d7b6b552c6e9590349b475d5124468d4c6100d
+ 383defb095e40c6fb14a3d05b7b866b78b8c1807
 ---
- .../Treatments/View/TreatmentsRootView.swift  | 103 ++++++++++--------
- 1 file changed, 60 insertions(+), 43 deletions(-)
+ .../Treatments/View/TreatmentsRootView.swift  | 104 +++++++++++-------
+ 1 file changed, 63 insertions(+), 41 deletions(-)
 
 diff --git a/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift b/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift
-index ea278214c..cb05c32c5 100644
+index f3561c101..961973fac 100644
 --- a/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift
 +++ b/Trio/Sources/Modules/Treatments/View/TreatmentsRootView.swift
-@@ -23,6 +23,7 @@ extension Treatments {
+@@ -25,6 +25,7 @@ extension Treatments {
          @State private var autofocus: Bool = true
          @State private var calculatorDetent = PresentationDetent.large
          @State private var pushed: Bool = false
@@ -50,11 +50,59 @@ index ea278214c..cb05c32c5 100644
          @State private var debounce: DispatchWorkItem?
          @State private var showFatProteinOrderBanner = false
  
-@@ -311,41 +312,51 @@ extension Treatments {
+@@ -316,6 +317,9 @@ extension Treatments {
+             .onTapGesture { focusedField = .note }
+         }
+ 
++        /// The note field shows once toggled on, or while it holds text.
++        private var noteVisible: Bool { showNote || !state.note.isEmpty }
++
+         /// Determines the next field to focus on based on the current focused field.
+         private func nextField(from current: FocusedField) -> FocusedField? {
+             // If fat/protein fields are hidden, skip them in navigation
+@@ -325,9 +329,9 @@ extension Treatments {
+             case .fat:
+                 return .protein
+             case .protein:
+-                return .note
++                return noteVisible ? .note : .bolus
+             case .carbs:
+-                return showFPU ? .fat : .note
++                return showFPU ? .fat : (noteVisible ? .note : .bolus)
+             case .note:
+                 return .bolus
+             case .bolus:
+@@ -349,7 +353,7 @@ extension Treatments {
+             case .note:
+                 return showFPU ? .protein : .carbs
+             case .bolus:
+-                return .note
++                return noteVisible ? .note : (showFPU ? .protein : .carbs)
+             }
+         }
+ 
+@@ -393,41 +397,51 @@ extension Treatments {
              }
          }
  
 -        /// Own view for Reduced Bolus / Super Bolus toggles, the recommendation readout and the Bolus field
+-        @ViewBuilder private var bolusSection: some View {
+-            if state.fattyMeals || state.sweetMeals {
+-                HStack(spacing: 10) {
+-                    if state.fattyMeals {
+-                        Toggle(isOn: $state.useFattyMealCorrectionFactor) {
+-                            Text("Reduced Bolus")
+-                        }
+-                        .toggleStyle(RadioButtonToggleStyle())
+-                        .font(.footnote)
+-                        .onChange(of: state.useFattyMealCorrectionFactor) {
+-                            Task {
+-                                state.insulinCalculated = await state.calculateInsulin()
+-                                if state.useFattyMealCorrectionFactor {
+-                                    state.useSuperBolus = false
+-                                }
+-                            }
+-                        }
 +        private enum BolusAdjustment: Hashable {
 +            case reduced
 +            case normal
@@ -73,39 +121,22 @@ index ea278214c..cb05c32c5 100644
 +                    state.useSuperBolus = (newValue == .superBolus)
 +                    Task {
 +                        state.insulinCalculated = await state.calculateInsulin()
-+                    }
+                     }
+-                    if state.sweetMeals {
+-                        Toggle(isOn: $state.useSuperBolus) {
+-                            Text("Super Bolus")
 +                }
 +            )
 +        }
 +
 +        /// Own view for the bolus adjustment picker + External checkbox, the recommendation readout and the Bolus field
-         @ViewBuilder private var bolusSection: some View {
--            if state.fattyMeals || state.sweetMeals {
--                HStack(spacing: 10) {
--                    if state.fattyMeals {
--                        Toggle(isOn: $state.useFattyMealCorrectionFactor) {
--                            Text("Reduced Bolus")
++        @ViewBuilder private var bolusSection: some View {
 +            HStack(spacing: 10) {
 +                if state.fattyMeals || state.sweetMeals {
 +                    Picker("Bolus adjustment", selection: bolusAdjustmentBinding) {
 +                        if state.fattyMeals {
 +                            Text("Reduced").tag(BolusAdjustment.reduced)
                          }
--                        .toggleStyle(RadioButtonToggleStyle())
--                        .font(.footnote)
--                        .onChange(of: state.useFattyMealCorrectionFactor) {
--                            Task {
--                                state.insulinCalculated = await state.calculateInsulin()
--                                if state.useFattyMealCorrectionFactor {
--                                    state.useSuperBolus = false
--                                }
--                            }
--                        }
--                    }
--                    if state.sweetMeals {
--                        Toggle(isOn: $state.useSuperBolus) {
--                            Text("Super Bolus")
--                        }
 -                        .toggleStyle(RadioButtonToggleStyle())
 -                        .font(.footnote)
 -                        .onChange(of: state.useSuperBolus) {
@@ -132,7 +163,7 @@ index ea278214c..cb05c32c5 100644
              }
  
              HStack {
-@@ -411,12 +422,6 @@ extension Treatments {
+@@ -493,12 +507,6 @@ extension Treatments {
              if state.mealTimeReminderEnabled {
                  mealTimeReminderRow()
              }
@@ -145,15 +176,18 @@ index ea278214c..cb05c32c5 100644
          }
  
          var body: some View {
-@@ -495,16 +500,28 @@ extension Treatments {
+@@ -578,11 +586,25 @@ extension Treatments {
                                          label: { Image(systemName: "plus.circle") }.tint(.blue).buttonStyle(.borderless)
                                              .accessibilityLabel(Text("15 minutes later"))
                                      }
 +
 +                                    Divider().frame(height: 20)
 +
-+                                    Button { showNote.toggle() } label: {
-+                                        Image(systemName: showNote || !state.note.isEmpty ? "note.text" : "note.text.badge.plus")
++                                    Button {
++                                        showNote.toggle()
++                                        if showNote { focusedField = .note }
++                                    } label: {
++                                        Image(systemName: noteVisible ? "note.text" : "note.text.badge.plus")
 +                                    }
 +                                    .tint(.blue)
 +                                    .buttonStyle(.borderless)
@@ -161,26 +195,15 @@ index ea278214c..cb05c32c5 100644
                                  }
  
                                  // Notes
--                                HStack {
--                                    Image(systemName: "square.and.pencil")
--                                    TextFieldWithToolBarString(
--                                        text: $state.note,
--                                        placeholder: String(localized: "Note..."),
--                                        maxLength: 25
--                                    )
-+                                if showNote || !state.note.isEmpty {
-+                                    HStack {
-+                                        Image(systemName: "square.and.pencil")
-+                                        TextFieldWithToolBarString(
-+                                            text: $state.note,
-+                                            placeholder: String(localized: "Note..."),
-+                                            shouldBecomeFirstResponder: state.note.isEmpty,
-+                                            maxLength: 25
-+                                        )
-+                                    }
-                                 }
+-                                noteTextField()
+-                                    .id(FocusedField.note)
++                                if noteVisible {
++                                    noteTextField()
++                                        .id(FocusedField.note)
++                                }
                              }.listRowBackground(Color.chart)
  
+                             Section {
 -- 
 2.56.0
 

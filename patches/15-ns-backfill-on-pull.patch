@@ -1,24 +1,37 @@
-From 1ee72149bc8b744c7373b015382952cd94f1c4ea Mon Sep 17 00:00:00 2001
+From 19c0c434cb536defc99d2326be0b57033bc41863 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Fri, 6 Nov 2026 17:55:47 +0100
+Date: Sun, 20 Dec 2026 23:43:54 +0100
 Subject: [PATCH] feat: ns-backfill-on-pull
 
-Trio-Patch-Source-Branch: feature/ns-backfill-on-pull-232
-Trio-Patch-Base: dc533adfeee98cf51f53a455a9fae7bbdaece77b
-Trio-Patch-Feature-Tip: f92924640b7735ec30bca3d0efd805325bff5457
-Trio-Patch-Generated: 2026-11-06T16:55:36Z
+Trio-Patch-Source-Branch: sync110/15
+Trio-Patch-Base: 9a157e47bb6fb9ebf083566c34897e94c956d61a
+Trio-Patch-Feature-Tip: fd764d2ef9c36a8fb87760cdf71af9c808878556
+Trio-Patch-Generated: 2026-12-20T22:43:44Z
 Trio-Patch-Source-Commits:
- c59e5b077ab35784390cf02e632ec94613c2b17c feat: backfill Nightscout glucose before pull-to-force-loop (TRIO-074)
- 5a65d702ce0e4d7aab09a0e72ded276300ae7202 fix: store Nightscout-fetched glucose as already uploaded to Nightscout (TRIO-077)
- 8707a351be2188e52456281b3d4bf0d75e7c6ec9 fix: keep local-source glucose eligible for Nightscout upload on backfill (TRIO-077)
- 4ea955202d8f19dce2ab22c0ff5eb70ea0dca8f8 Merge dev (1.0.2.59) into ns-backfill-on-pull rebuild branch; tree = dev + patches 01-14
- f92924640b7735ec30bca3d0efd805325bff5457 Re-apply ns-backfill-on-pull onto upstream 1.0.2.59 + patches 01-14
+ 92a6c8dcf037cb919069030d5bc0e93f217ca419 feat: ns-richer-settings
+ ccd7bedbae23258720c5d0c23a4cff9920147e7d feat: g7-reading-time-with-seconds
+ 858d3399293f33230fe13f3e8b6db3ea7cb89ccd feat: glucose-bobble-shared
+ 883a76489ac127e0390d69d23709e7bd9ef1f699 feat: watch-error-reporting
+ 4ab3b5cfae0a27976cad1f13a5dcf4e287103dd6 feat: cloud-logging
+ 7e210e5113ed4a12534d817ae5aa373ec6469678 feat: patch-metadata
+ 87846b42f9e49b8e8bb4e87bd0b27e3fb52fcb90 feat: watch-g7
+ d7cd6f2f34268379f90e1aa34ba5f5010c9291d9 feat: watch-session-crash-guard
+ df1f942d539e667904e9e695b09d520ae75c10a1 feat: phone-ble-observer-telemetry
+ e0bac05a492301f8141fd2910487a414090c917e feat: temp-target-default-tab
+ fd764d2ef9c36a8fb87760cdf71af9c808878556 feat: ns-backfill-on-pull
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- 0ef556d7dca62a1469e496d297dd48480ed731dd
- 0bbaf8b9cb58b805658d58fc55ab11d977f2b614
- a7772461495a081a18616a1059891ec2dd5ac5b1
- d0b1b78e21bbbf6a4947dceacdf34c8dfdf7239d
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
+ 6ebe20ffda05645805f610009bfab059e55cfe17
+ bd3df0524dc405c567b2d7ec404ab5998b882173
+ 6b0251e1ceec31c09f119311ac49b0d1646d51ea
+ 815ce2ef64cfa0001275cb75a9eff3a259cb1509
+ e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
+ 91e6fb4f636b446346afac766237242bb15dcf16
+ bba4643b878b0eba9a08eaa74ed11b9816b617bd
+ 5d2e2b24674b6e763a152615dc7d20dea086dc5c
+ 492b650f7cb97b4fe97aa75b97efe926e26cac36
+ d6d7b6b552c6e9590349b475d5124468d4c6100d
 ---
  Trio/Sources/APS/Storage/GlucoseStorage.swift |  38 +++--
  .../Modules/Home/HomeNightscoutBackfill.swift | 103 +++++++++++++
@@ -32,7 +45,7 @@ Trio-Patch-Source-PatchIds:
  create mode 100644 Trio/Sources/Modules/Home/HomeNightscoutBackfill.swift
 
 diff --git a/Trio/Sources/APS/Storage/GlucoseStorage.swift b/Trio/Sources/APS/Storage/GlucoseStorage.swift
-index 3e999f2cc..aacaace9d 100644
+index a45fa1735..307fe4e75 100644
 --- a/Trio/Sources/APS/Storage/GlucoseStorage.swift
 +++ b/Trio/Sources/APS/Storage/GlucoseStorage.swift
 @@ -11,6 +11,7 @@ protocol GlucoseStorage {
@@ -55,7 +68,7 @@ index 3e999f2cc..aacaace9d 100644
 +    func backfillGlucose(_ glucose: [BloodGlucose], alreadyUploadedToNightscout: Bool) async throws {
          let context = makeContext()
          context.name = "backfillGlucose"
-         let clamped = clampToMinimum(glucose)
+         let clamped = clampToMinimum(dropFutureGlucose(glucose))
 @@ -94,7 +100,7 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
  
              do {
@@ -65,7 +78,7 @@ index 3e999f2cc..aacaace9d 100644
              } catch {
                  throw CoreDataError.creationError(
                      function: #function,
-@@ -202,18 +208,26 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
+@@ -212,18 +218,26 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
          }
      }
  
@@ -97,7 +110,7 @@ index 3e999f2cc..aacaace9d 100644
          }
  
          guard context.hasChanges else { return }
-@@ -221,7 +235,11 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
+@@ -231,7 +245,11 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
          updateSubject.send()
      }
  
@@ -110,7 +123,7 @@ index 3e999f2cc..aacaace9d 100644
          var remainingGlucose = glucose
          let batchInsert = NSBatchInsertRequest(
              entity: GlucoseStored.entity(),
-@@ -232,7 +250,7 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
+@@ -242,7 +260,7 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
                      return true
                  }
                  let entry = remainingGlucose.removeFirst()
@@ -119,7 +132,7 @@ index 3e999f2cc..aacaace9d 100644
                  return false
              }
          )
-@@ -240,13 +258,13 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
+@@ -250,13 +268,13 @@ final class BaseGlucoseStorage: GlucoseStorage, Injectable {
          updateSubject.send()
      }
  
@@ -245,10 +258,10 @@ index 000000000..b1234c7ef
 +    }
 +}
 diff --git a/Trio/Sources/Modules/Home/HomeStateModel.swift b/Trio/Sources/Modules/Home/HomeStateModel.swift
-index 08c074467..54584436b 100644
+index 7bb9396b6..6e841098a 100644
 --- a/Trio/Sources/Modules/Home/HomeStateModel.swift
 +++ b/Trio/Sources/Modules/Home/HomeStateModel.swift
-@@ -827,6 +827,33 @@ extension Home {
+@@ -859,6 +859,33 @@ extension Home {
              }
          }
  
@@ -328,7 +341,7 @@ index d042fd464..7bbfba720 100644
              while !state.isLooping, Date().timeIntervalSince(start) < 3 {
                  try? await Task.sleep(for: .milliseconds(100))
 diff --git a/Trio/Sources/Modules/Home/View/HomeRootView.swift b/Trio/Sources/Modules/Home/View/HomeRootView.swift
-index bff06f502..84cb65adb 100644
+index 7deb45e57..ff8246541 100644
 --- a/Trio/Sources/Modules/Home/View/HomeRootView.swift
 +++ b/Trio/Sources/Modules/Home/View/HomeRootView.swift
 @@ -40,6 +40,7 @@ extension Home {
@@ -340,10 +353,10 @@ index bff06f502..84cb65adb 100644
          /// Date under the finger while the chart is scrubbed, else nil. Owned here because the
          /// readout lives in the meal slot, outside the chart.
 diff --git a/Trio/Sources/Modules/NightscoutConfig/NightscoutConfigStateModel.swift b/Trio/Sources/Modules/NightscoutConfig/NightscoutConfigStateModel.swift
-index b5eba4e48..dfeb76d26 100644
+index 8a2cd7fa9..77a693a70 100644
 --- a/Trio/Sources/Modules/NightscoutConfig/NightscoutConfigStateModel.swift
 +++ b/Trio/Sources/Modules/NightscoutConfig/NightscoutConfigStateModel.swift
-@@ -139,11 +139,13 @@ extension NightscoutConfig {
+@@ -140,11 +140,13 @@ extension NightscoutConfig {
                  backfilling = true
              }
  
@@ -359,11 +372,11 @@ index b5eba4e48..dfeb76d26 100644
                      Task.detached {
                          await self.healthKitManager.uploadGlucose()
 diff --git a/TrioTests/CoreDataTests/GlucoseStorageTests.swift b/TrioTests/CoreDataTests/GlucoseStorageTests.swift
-index d6eac5802..ec59e016f 100644
+index 27d0ad0c4..dbec6bd36 100644
 --- a/TrioTests/CoreDataTests/GlucoseStorageTests.swift
 +++ b/TrioTests/CoreDataTests/GlucoseStorageTests.swift
-@@ -243,6 +243,94 @@ import Testing
-         #expect(backfilled?.count == 1, "Backfilled CGM reading near a manual entry should be stored")
+@@ -290,6 +290,94 @@ import Testing
+         #expect(!forAlgorithm.contains { $0.glucose == 400 }, "Algorithm input should exclude future readings")
      }
  
 +    @Test("Nightscout-fetched backfill is stored as already uploaded to Nightscout") func testNightscoutBackfillMarkedUploaded() async throws {

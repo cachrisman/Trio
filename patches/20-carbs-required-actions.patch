@@ -1,47 +1,49 @@
-From e6473098a1fac594e1601676e170f357aefb19a3 Mon Sep 17 00:00:00 2001
+From 872ca404cc5472cb636e1097a6f8fcb3b7f7dfc8 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 6 Dec 2026 07:16:08 +0100
+Date: Sun, 20 Dec 2026 23:49:58 +0100
 Subject: [PATCH] feat: carbs-required-actions
 
-Trio-Patch-Source-Branch: hstack/20
-Trio-Patch-Base: 97b2ec5b0282057468127dcda053312a2e487214
-Trio-Patch-Feature-Tip: 8bace9b4c2ee6ec691d3e38883f6a5c92a30e504
-Trio-Patch-Generated: 2026-12-06T06:15:59Z
+Trio-Patch-Source-Branch: sync110/20
+Trio-Patch-Base: 9a157e47bb6fb9ebf083566c34897e94c956d61a
+Trio-Patch-Feature-Tip: 99a672c8c1ec8ca98560211c293d2ed207317f1d
+Trio-Patch-Generated: 2026-12-20T22:49:48Z
 Trio-Patch-Source-Commits:
- 433c5b0bfa1f879271079ab5f1eafb09ce9e8f9f feat: ns-richer-settings
- baf289cec86dad645c0efc374167eba5f9657158 feat: g7-reading-time-with-seconds
- b21869c4cfe486ab20718b94d4f042766d1f01e8 feat: glucose-bobble-shared
- f122feeecd7a9bc9a803810515f32f26be747ebd feat: watch error reporting re-ported onto upstream watch layout (TRIO-139)
- eb63e8b1fd78be82b97a4716078d4fbabf22405c feat: cloud-logging
- a09e00df8a702be4d43fd5a9756cc6cd0397b3da feat: patch-metadata
- 30313220988272a8e205d04fe6d95e13daf4e04a feat: watch-g7 (hybrid on upstream #1809: reading seam, complications and Bobble, telemetry, sleep mode, phone fast path)
- 0cbf2606113f169bf155791abe1cce58c1d07316 feat: watch-session-crash-guard
- 5d16921bed7beeb81c028bb29fcce73196b94746 feat: phone-ble-observer-telemetry
- 339f7853774c67577a60d98b476556f901bdbcdc feat: temp-target-default-tab
- c7c7c72426c707d0add18ee90bb9e8e5b8ad3d7f feat: ns-backfill-on-pull
- 7492f72ab203bc7b7de254de0925fb9d46827140 feat: treatments-bolus-mode
- 1f42d50cbe2fc9bb00215f57a1cfaffebed8f697 feat: pull-to-loop-rearm
- cccef903073f15ff149e78ef8cda6feaa227dd34 feat: filestorage-append-probe-log
- 9c473e70df047a1bce8c4c5c13c746448262f7f8 feat: live-activity-big-glucose
- 8bace9b4c2ee6ec691d3e38883f6a5c92a30e504 feat: carbs-required-actions
+ 92a6c8dcf037cb919069030d5bc0e93f217ca419 feat: ns-richer-settings
+ ccd7bedbae23258720c5d0c23a4cff9920147e7d feat: g7-reading-time-with-seconds
+ 858d3399293f33230fe13f3e8b6db3ea7cb89ccd feat: glucose-bobble-shared
+ 883a76489ac127e0390d69d23709e7bd9ef1f699 feat: watch-error-reporting
+ 4ab3b5cfae0a27976cad1f13a5dcf4e287103dd6 feat: cloud-logging
+ 7e210e5113ed4a12534d817ae5aa373ec6469678 feat: patch-metadata
+ 87846b42f9e49b8e8bb4e87bd0b27e3fb52fcb90 feat: watch-g7
+ d7cd6f2f34268379f90e1aa34ba5f5010c9291d9 feat: watch-session-crash-guard
+ df1f942d539e667904e9e695b09d520ae75c10a1 feat: phone-ble-observer-telemetry
+ e0bac05a492301f8141fd2910487a414090c917e feat: temp-target-default-tab
+ fd764d2ef9c36a8fb87760cdf71af9c808878556 feat: ns-backfill-on-pull
+ 9366064708e7cf9ab0b495bb6d68c31e9abcb66f feat: treatments-bolus-mode
+ da01e474f661ac5450cb3b407c8587e6ace18f5c feat: pull-to-loop-rearm
+ 19b28e4aebdc8bc2bc790001b8d5adf61a6e4d02 feat: filestorage-append-probe-log
+ f703c0738fdf771018f15af222179ce3ed570417 feat: live-activity-big-glucose
+ ae7215daf9b7697982e41d4432d74a1f0d93fba8 feat: carbs-required-actions
+ 99a672c8c1ec8ca98560211c293d2ed207317f1d fix: omit the per-minute delta when the newest reading is manual (TRIO-163)
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
- efaa70377dc47f20c493d15a726090aa5985f291
- 1dc21aeb4ede43fe20902773c9b09960922f1dac
- b9842cb6d2e0f7a0d612cf50e1f1699b584b1af1
+ 5970713e5e0ac77ae1d047ff37cd91505fbad315
+ 6ebe20ffda05645805f610009bfab059e55cfe17
+ bd3df0524dc405c567b2d7ec404ab5998b882173
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
  815ce2ef64cfa0001275cb75a9eff3a259cb1509
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
- 0b61f9fd738dce177971766ecd2eb26107edf8fc
- 0e451418c463ad17682bda785df648e0892d9781
+ 91e6fb4f636b446346afac766237242bb15dcf16
+ bba4643b878b0eba9a08eaa74ed11b9816b617bd
  5d2e2b24674b6e763a152615dc7d20dea086dc5c
  492b650f7cb97b4fe97aa75b97efe926e26cac36
- d0b1b78e21bbbf6a4947dceacdf34c8dfdf7239d
+ d6d7b6b552c6e9590349b475d5124468d4c6100d
  bfa375b13f668fa87e5503356139c58af90f13a2
  1dc2f08cb57d6c52486df9aae39b8cf6bf69c41d
  b0bb32b048c318bd05fac5a9ff072e9cc7a7aa21
  ea01619f5391b0214d89bac49690a854e077114b
- 0373e6ff4e25e8e99ba52ceef3dfc041c3bd3811
+ 3f3fe4952d5ff6317b93da6535ede95291cb9980
+ ed4adb88e0e20bc09173ee6efb17b50287a8729b
 ---
  .../Alarms/WatchNotificationHandler.swift     |  64 ++++
  .../GlucoseAlertConfiguration.swift           |  20 +-
@@ -49,13 +51,13 @@ Trio-Patch-Source-PatchIds:
  Trio/Sources/Models/WatchMessageKeys.swift    |   7 +
  .../View/GlucoseAlertsRootView.swift          |  11 +
  .../Alerts/ForecastedGlucoseEvaluator.swift   |  29 ++
- .../Alerts/GlucoseAlertCoordinator.swift      | 279 +++++++++++++++---
+ .../Alerts/GlucoseAlertCoordinator.swift      | 296 +++++++++++++---
  .../TrioUserNotificationAlertScheduler.swift  |  29 +-
- .../UserNotificationsManager.swift            | 203 +++++++++++++
+ .../UserNotificationsManager.swift            | 203 +++++++++++
  .../WatchManager/AppleWatchManager.swift      |  25 ++
  .../ForecastedGlucoseEvaluatorTests.swift     |  57 ++++
- TrioTests/GlucoseAlertCoordinatorTests.swift  | 259 ++++++++++++++++
- 12 files changed, 987 insertions(+), 44 deletions(-)
+ TrioTests/GlucoseAlertCoordinatorTests.swift  | 318 ++++++++++++++++++
+ 12 files changed, 1060 insertions(+), 47 deletions(-)
 
 diff --git a/Trio Watch App Extension/Alarms/WatchNotificationHandler.swift b/Trio Watch App Extension/Alarms/WatchNotificationHandler.swift
 index f78e96857..f6f203184 100644
@@ -268,10 +270,10 @@ index 657897b74..9eb73ca5d 100644
 +    }
  }
 diff --git a/Trio/Sources/Models/WatchMessageKeys.swift b/Trio/Sources/Models/WatchMessageKeys.swift
-index d6741ff47..dd83e1b40 100644
+index c232c936c..fdb7354ff 100644
 --- a/Trio/Sources/Models/WatchMessageKeys.swift
 +++ b/Trio/Sources/Models/WatchMessageKeys.swift
-@@ -97,3 +97,10 @@ enum WatchMessageKeys {
+@@ -103,3 +103,10 @@ enum WatchMessageKeys {
      static let forecastConeMax = "forecastConeMax"
      static let forecastLines = "forecastLines"
  }
@@ -283,7 +285,7 @@ index d6741ff47..dd83e1b40 100644
 +    static let logCarbsResult = "logCarbsResult"
 +}
 diff --git a/Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift b/Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift
-index 0aeb52eba..422054740 100644
+index 5e45e1a46..9e93df498 100644
 --- a/Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift
 +++ b/Trio/Sources/Modules/GlucoseAlerts/View/GlucoseAlertsRootView.swift
 @@ -85,6 +85,17 @@ extension GlucoseAlerts {
@@ -345,26 +347,26 @@ index 903875928..24079a781 100644
          guard let array, array.indices.contains(index) else { return nil }
          return Decimal(array[index])
 diff --git a/Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift b/Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift
-index 513ee3f38..4dcfd372f 100644
+index 53b34822f..2d3992554 100644
 --- a/Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift
 +++ b/Trio/Sources/Services/Alerts/GlucoseAlertCoordinator.swift
-@@ -15,7 +15,7 @@ import Swinject
- ///        - urgentLow / low: latest ≤ threshold (+ optional persistence)
+@@ -16,7 +16,7 @@ import Swinject
  ///        - high: latest ≥ threshold (+ optional persistence)
+ ///        - fallingFast / risingFast: rate over the last 15 min ≥ threshold mg/dL per 5 min, within the glucose limit
  ///   2. Determination update → blend forecast at the alarm's predictive horizon
 -///      (forecastedLow: fixed 20 min) and compare to threshold.
 +///      (forecastedLow: every 5-min point up to +20 min) and compare to threshold.
  ///
  /// Throttling + snooze are inherited from `TrioAlertManager.issueAlert`. The
  /// coordinator additionally tracks per-alarm firing state so it can retract
-@@ -28,6 +28,19 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -29,6 +29,19 @@ final class GlucoseAlertCoordinator: Injectable {
      @Injected() private var fetchGlucoseManager: FetchGlucoseManager!
  
      private let evaluationQueue = DispatchQueue(label: "GlucoseAlertCoordinator.queue")
 +    struct LatestReading {
 +        let mgdl: Decimal
 +        let direction: BloodGlucose.Direction?
-+        /// mg/dL per minute versus the previous reading, nil when there is no usable previous one.
++        /// mg/dL per minute: the 5-minute rate the rate alarms use, divided by 5. Nil when there is no rate or the newest reading is manual.
 +        let deltaPerMinute: Decimal?
 +        let date: Date
 +    }
@@ -377,75 +379,117 @@ index 513ee3f38..4dcfd372f 100644
      private var firingAlertIDs: Set<UUID> = []
      private var subscriptions = Set<AnyCancellable>()
      @SyncAccess private var alertsSnapshot: [GlucoseAlert] = []
-@@ -86,6 +99,9 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -150,6 +163,33 @@ final class GlucoseAlertCoordinator: Injectable {
      /// CGM blackout could fire an alarm based on a 19-min-old reading.
      private static let readingFreshnessWindow: TimeInterval = 12 * 60
  
-+    /// Largest gap between the latest and previous reading for which a per-minute delta is shown.
-+    private static let maxDeltaGap: TimeInterval = 15 * 60
++    /// The newest reading for evaluation and alert bodies, with the Falling/Rising Fast rate.
++    /// Nil when there is no reading or the newest is older than `readingFreshnessWindow`.
++    /// `deltaPerMinute` is that rate (mg/dL per 5 min) divided by 5, so the per-minute figure in
++    /// alert bodies is the same rate the rate alarms use; it is nil whenever the rate is nil.
++    /// The per-minute figure is also omitted when the newest reading is a manual entry, because the
++    /// rate then comes from older CGM readings.
++    static func latestReading(
++        from readings: [(date: Date, glucose: Decimal, isManual: Bool, direction: BloodGlucose.Direction?)],
++        now: Date
++    ) -> (reading: LatestReading, rateMgDLPer5Minutes: Decimal?)? {
++        guard let latest = readings.first,
++              now.timeIntervalSince(latest.date) <= readingFreshnessWindow
++        else { return nil }
++        let rate = rateMgDLPer5Minutes(
++            readings: readings.filter { !$0.isManual }.map { (date: $0.date, glucose: $0.glucose) }
++        )
++        return (
++            LatestReading(
++                mgdl: latest.glucose,
++                direction: latest.direction,
++                deltaPerMinute: latest.isManual ? nil : rate.map { $0 / 5 },
++                date: latest.date
++            ),
++            rate
++        )
++    }
 +
      /// Suppresses evaluations for a short window after launch. `firingAlertIDs`
      /// isn't persisted across relaunches, so without this quiet window the
      /// first reading after launch would re-fire any in-flight alarm whose
-@@ -135,15 +151,20 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -199,22 +239,23 @@ final class GlucoseAlertCoordinator: Injectable {
          guard !isInLaunchQuietWindow else { return }
          guard effectiveTrioAlertsEnabled else {
              retractReadingDrivenFiringAlarms()
 +            // Carbs Required stays active when the CGM app owns glucose alerts; its body reads this cache.
-+            if let latestReading = await fetchLatestReading() {
-+                evaluationQueue.async { [weak self] in self?.cachedReading = latestReading }
++            let readings = await fetchRecentReadings()
++            if let latest = Self.latestReading(from: readings, now: Date()) {
++                evaluationQueue.async { [weak self] in self?.cachedReading = latest.reading }
 +            }
              return
          }
--        guard let latestValue = await fetchLatestReadingMgDL() else { return }
-+        guard let latestReading = await fetchLatestReading() else { return }
+         let readings = await fetchRecentReadings()
+-        guard let latest = readings.first,
+-              Date().timeIntervalSince(latest.date) <= Self.readingFreshnessWindow
+-        else { return }
+-        let rate = Self.rateMgDLPer5Minutes(
+-            readings: readings.filter { !$0.isManual }.map { (date: $0.date, glucose: $0.glucose) }
+-        )
++        guard let latest = Self.latestReading(from: readings, now: Date()) else { return }
          let snapshot = alertsSnapshot
          let configuration = configurationSnapshot
          let now = Date()
          evaluationQueue.async { [weak self] in
-+            self?.cachedReading = latestReading
++            self?.cachedReading = latest.reading
              self?.applyReadingBasedEvaluation(
--                latestValue: latestValue,
-+                reading: latestReading,
+-                latestValue: latest.glucose,
+-                rateMgDLPer5Minutes: rate,
++                reading: latest.reading,
++                rateMgDLPer5Minutes: latest.rateMgDLPer5Minutes,
                  snapshot: snapshot,
                  configuration: configuration,
                  now: now
-@@ -152,7 +173,7 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -223,7 +264,7 @@ final class GlucoseAlertCoordinator: Injectable {
      }
  
      private func applyReadingBasedEvaluation(
 -        latestValue: Decimal,
 +        reading: LatestReading,
+         rateMgDLPer5Minutes: Decimal?,
          snapshot: [GlucoseAlert],
          configuration: GlucoseAlertConfiguration,
-         now: Date
-@@ -169,7 +190,7 @@ final class GlucoseAlertCoordinator: Injectable {
-                 retractIfFiring(alarm)
-                 continue
+@@ -255,7 +296,7 @@ final class GlucoseAlertCoordinator: Injectable {
              }
--            evaluateReadingBased(alarm, latestMgDL: latestValue, now: now, configuration: configuration)
-+            evaluateReadingBased(alarm, reading: reading, now: now, configuration: configuration)
-             if alarm.type == .urgentLow, firingAlertIDs.contains(alarm.id) {
-                 urgentLowFiring = true
-             }
-@@ -178,7 +199,7 @@ final class GlucoseAlertCoordinator: Injectable {
+             evaluateReadingBased(
+                 alarm,
+-                latestMgDL: latestValue,
++                reading: reading,
+                 rateMgDLPer5Minutes: rateMgDLPer5Minutes,
+                 now: now,
+                 configuration: configuration
+@@ -274,7 +315,7 @@ final class GlucoseAlertCoordinator: Injectable {
  
      private func evaluateReadingBased(
          _ alarm: GlucoseAlert,
 -        latestMgDL: Decimal,
 +        reading: LatestReading,
+         rateMgDLPer5Minutes: Decimal?,
          now: Date,
          configuration: GlucoseAlertConfiguration
-     ) {
-@@ -192,6 +213,7 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -289,6 +330,7 @@ final class GlucoseAlertCoordinator: Injectable {
          if alarm.type == .forecastedLow {
              return // handled via determinationDidUpdate
          }
 +        let latestMgDL = reading.mgdl
-         let breached = Self.breached(
-             type: alarm.type,
-             latestMgDL: latestMgDL,
-@@ -199,7 +221,7 @@ final class GlucoseAlertCoordinator: Injectable {
+         if alarm.type.isRateDriven {
+             if Self.rateBreached(
+                 type: alarm.type,
+@@ -297,7 +339,7 @@ final class GlucoseAlertCoordinator: Injectable {
+                 latestMgDL: latestMgDL,
+                 glucoseLimitMgDL: alarm.glucoseLimitMgDL
+             ) {
+-                fireIfNeeded(alarm, valueMgDL: latestMgDL)
++                fireIfNeeded(alarm, valueMgDL: latestMgDL, configuration: configuration, reading: reading)
+             } else if firingAlertIDs.contains(alarm.id),
+                       Self.rateShouldRetract(
+                           type: alarm.type,
+@@ -316,7 +358,7 @@ final class GlucoseAlertCoordinator: Injectable {
          )
  
          if breached {
@@ -454,7 +498,7 @@ index 513ee3f38..4dcfd372f 100644
          } else if shouldRetract(alarm, latestMgDL: latestMgDL) {
              retractIfFiring(alarm)
          }
-@@ -207,7 +229,7 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -324,7 +366,7 @@ final class GlucoseAlertCoordinator: Injectable {
  
      // MARK: - Forecast-based evaluation
  
@@ -463,7 +507,7 @@ index 513ee3f38..4dcfd372f 100644
          guard !isInLaunchQuietWindow else { return }
          // No CGM-ownership guard here, unlike the reading path: a CGM app can
          // alarm on the current reading, but it cannot compute Trio's oref
-@@ -232,27 +254,37 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -349,27 +391,37 @@ final class GlucoseAlertCoordinator: Injectable {
                  retractIfFiring(alarm)
                  continue
              }
@@ -506,7 +550,7 @@ index 513ee3f38..4dcfd372f 100644
              retractIfFiring(alarm)
          }
      }
-@@ -264,7 +296,7 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -381,7 +433,7 @@ final class GlucoseAlertCoordinator: Injectable {
      /// tab badge's threshold — surfaces are configured separately so the
      /// user can have a low-threshold badge for awareness and a higher-
      /// threshold alarm for active interruption.
@@ -515,7 +559,7 @@ index 513ee3f38..4dcfd372f 100644
          guard !isInLaunchQuietWindow else { return }
          let snapshot = alertsSnapshot
          let configuration = configurationSnapshot
-@@ -282,7 +314,7 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -399,7 +451,7 @@ final class GlucoseAlertCoordinator: Injectable {
                  retractIfFiring(alarm)
                  continue
              }
@@ -524,7 +568,7 @@ index 513ee3f38..4dcfd372f 100644
          }
      }
  
-@@ -291,13 +323,32 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -408,13 +460,32 @@ final class GlucoseAlertCoordinator: Injectable {
      /// Called only from the evaluation queue (forecast + reading paths both
      /// dispatch through `evaluationQueue` before invoking the evaluators),
      /// so `firingAlertIDs` is serialized without an extra `.sync` hop.
@@ -559,7 +603,7 @@ index 513ee3f38..4dcfd372f 100644
          let content = Alert.Content(
              title: title,
              body: body,
-@@ -359,35 +410,149 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -478,26 +549,36 @@ final class GlucoseAlertCoordinator: Injectable {
          )
      }
  
@@ -572,7 +616,7 @@ index 513ee3f38..4dcfd372f 100644
 +        minutesToLow: Int?
 +    ) -> String {
          let units = settingsManager.settings.units
--        let valueString = valueMgDL.formatted(withUnits: units)
+         let valueString = valueMgDL.formatted(withUnits: units)
 -        let limitString = alarm.thresholdMgDL.formatted(withUnits: units)
          switch alarm.type {
 -        case .low,
@@ -607,6 +651,11 @@ index 513ee3f38..4dcfd372f 100644
 +                reading: reading,
 +                configuration: configuration,
 +                units: units
+             )
+         case .fallingFast:
+             return String(
+@@ -510,13 +591,118 @@ final class GlucoseAlertCoordinator: Injectable {
+                 valueString
              )
          case .carbsRequired:
 -            return String(
@@ -727,50 +776,32 @@ index 513ee3f38..4dcfd372f 100644
      // MARK: - Helpers
  
      private func isAlarmSnoozed(_ alarm: GlucoseAlert, at date: Date) -> Bool {
-@@ -407,8 +572,11 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -538,7 +724,9 @@ final class GlucoseAlertCoordinator: Injectable {
      /// the caller's thread, never lets a `GlucoseStored` managed object cross
      /// queue boundaries (would otherwise trip
      /// `_PFAssertSafeMultiThreadedAccess_impl`).
--    private func fetchLatestReadingMgDL() async -> Decimal? {
--        let cutoff = Date().addingTimeInterval(-Self.readingFreshnessWindow)
-+    private func fetchLatestReading() async -> LatestReading? {
-+        // The previous reading may be up to `maxDeltaGap` older than the latest, which itself
-+        // must be inside the freshness window; only the latest is gated on freshness below.
-+        let freshnessCutoff = Date().addingTimeInterval(-Self.readingFreshnessWindow)
-+        let cutoff = freshnessCutoff.addingTimeInterval(-Self.maxDeltaGap)
+-    private func fetchRecentReadings() async -> [(date: Date, glucose: Decimal, isManual: Bool)] {
++    private func fetchRecentReadings() async
++        -> [(date: Date, glucose: Decimal, isManual: Bool, direction: BloodGlucose.Direction?)]
++    {
+         let cutoff = Date().addingTimeInterval(-(Self.readingFreshnessWindow + Self.rateWindow))
          let predicate = NSPredicate(format: "date >= %@", cutoff as NSDate)
          let context = CoreDataStack.shared.newTaskContext()
-         context.name = "GlucoseAlertCoordinator.fetchLatestReading"
-@@ -419,11 +587,25 @@ final class GlucoseAlertCoordinator: Injectable {
-                 predicate: predicate,
-                 key: "date",
-                 ascending: false,
--                fetchLimit: 1
-+                fetchLimit: 2
-             )
+@@ -554,7 +742,12 @@ final class GlucoseAlertCoordinator: Injectable {
              return await context.perform {
--                guard let latest = (results as? [GlucoseStored])?.first else { return nil }
--                return Decimal(latest.glucose)
-+                guard let readings = results as? [GlucoseStored], let latest = readings.first,
-+                      let latestDate = latest.date, latestDate >= freshnessCutoff
-+                else { return nil }
-+                var deltaPerMinute: Decimal?
-+                if readings.count > 1, let previousDate = readings[1].date {
-+                    let minutes = Decimal(latestDate.timeIntervalSince(previousDate) / 60)
-+                    if minutes >= 1, minutes <= Decimal(Self.maxDeltaGap / 60) {
-+                        deltaPerMinute = (Decimal(latest.glucose) - Decimal(readings[1].glucose)) / minutes
-+                    }
-+                }
-+                return LatestReading(
-+                    mgdl: Decimal(latest.glucose),
-+                    direction: latest.directionEnum,
-+                    deltaPerMinute: deltaPerMinute,
-+                    date: latestDate
-+                )
+                 ((results as? [GlucoseStored]) ?? []).compactMap { reading in
+                     guard let date = reading.date else { return nil }
+-                    return (date: date, glucose: Decimal(reading.glucose), isManual: reading.isManual)
++                    return (
++                        date: date,
++                        glucose: Decimal(reading.glucose),
++                        isManual: reading.isManual,
++                        direction: reading.directionEnum
++                    )
+                 }
              }
          } catch {
-             warning(.alerts, "Fetching latest glucose for glucose alerts failed", error: error)
-@@ -435,12 +617,25 @@ final class GlucoseAlertCoordinator: Injectable {
+@@ -567,12 +760,25 @@ final class GlucoseAlertCoordinator: Injectable {
  extension GlucoseAlertCoordinator: DeterminationObserver {
      func determinationDidUpdate(_ determination: Determination) {
          evaluationQueue.async { [weak self] in
@@ -1109,10 +1140,10 @@ index 8584391ed..589f64860 100644
 +    }
 +}
 diff --git a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-index 7a470ba4a..bbd2c0389 100644
+index 53ffd989a..c8c1d0c75 100644
 --- a/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
 +++ b/Trio/Sources/Services/WatchManager/AppleWatchManager.swift
-@@ -909,11 +909,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
+@@ -931,11 +931,14 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
      }
  
      /// Every path must call `replyHandler`.
@@ -1127,7 +1158,7 @@ index 7a470ba4a..bbd2c0389 100644
          guard let requestWatchUpdate = message[WatchMessageKeys.requestWatchUpdate] as? String,
                requestWatchUpdate == WatchMessageKeys.watchState
          else {
-@@ -1547,3 +1550,25 @@ enum ComplicationTransferBudget {
+@@ -1594,3 +1597,25 @@ enum ComplicationTransferBudget {
          return date.timeIntervalSince(lastTransfer) >= max(spreadInterval, minimumInterval)
      }
  }
@@ -1220,7 +1251,7 @@ index bdb2829a4..6b4e4f9bc 100644
 +    }
  }
 diff --git a/TrioTests/GlucoseAlertCoordinatorTests.swift b/TrioTests/GlucoseAlertCoordinatorTests.swift
-index e44314e83..a20b610a8 100644
+index 0dc369fff..dbffd7a8d 100644
 --- a/TrioTests/GlucoseAlertCoordinatorTests.swift
 +++ b/TrioTests/GlucoseAlertCoordinatorTests.swift
 @@ -1,5 +1,6 @@
@@ -1230,7 +1261,73 @@ index e44314e83..a20b610a8 100644
  
  @testable import Trio
  
-@@ -121,3 +122,261 @@ import Testing
+@@ -115,6 +116,65 @@ import Testing
+         #expect(GlucoseAlertCoordinator.rateMgDLPer5Minutes(readings: Self.readings([100, 100, 130, 145], every: 5)) == nil)
+     }
+ 
++    private static func recentReadings(
++        _ values: [Decimal],
++        every minutes: Double,
++        newestAge: TimeInterval = 0,
++        now: Date
++    ) -> [(date: Date, glucose: Decimal, isManual: Bool, direction: BloodGlucose.Direction?)] {
++        values.enumerated().map { index, value in
++            (
++                date: now.addingTimeInterval(-newestAge - Double(index) * minutes * 60),
++                glucose: value,
++                isManual: false,
++                direction: .singleDown
++            )
++        }
++    }
++
++    @Test("latest reading carries the rate, and its per-minute delta is the rate over 5") func latestReadingCarriesRate() throws {
++        let now = Date()
++        let result = try #require(GlucoseAlertCoordinator.latestReading(
++            from: Self.recentReadings([100, 115, 130, 145], every: 5, now: now),
++            now: now
++        ))
++        #expect(result.reading.mgdl == 100)
++        #expect(result.rateMgDLPer5Minutes == -15)
++        #expect(result.reading.deltaPerMinute == -3)
++        #expect(result.reading.direction == .singleDown)
++    }
++
++    @Test("latest reading has no rate or per-minute delta once the latest step opposes the trend")
++    func latestReadingNilRateWhenBottomingOut() throws {
++        let now = Date()
++        let result = try #require(GlucoseAlertCoordinator.latestReading(
++            from: Self.recentReadings([105, 100, 130, 145], every: 5, now: now),
++            now: now
++        ))
++        #expect(result.reading.mgdl == 105)
++        #expect(result.rateMgDLPer5Minutes == nil)
++        #expect(result.reading.deltaPerMinute == nil)
++    }
++
++    @Test("latest reading omits the per-minute delta when the newest reading is manual")
++    func latestReadingManualOmitsDelta() throws {
++        let now = Date()
++        var readings: [(date: Date, glucose: Decimal, isManual: Bool, direction: BloodGlucose.Direction?)] = [
++            (date: now.addingTimeInterval(-2 * 60), glucose: 90, isManual: true, direction: nil)
++        ]
++        readings += Self.recentReadings([100, 115, 130, 145], every: 5, newestAge: 5 * 60, now: now)
++        let result = try #require(GlucoseAlertCoordinator.latestReading(from: readings, now: now))
++        #expect(result.reading.mgdl == 90)
++        #expect(result.rateMgDLPer5Minutes == -15)
++        #expect(result.reading.deltaPerMinute == nil)
++    }
++
++    @Test("latest reading is nil when the newest reading is older than 12 min") func latestReadingStale() {
++        let now = Date()
++        let readings = Self.recentReadings([100, 115, 130, 145], every: 5, newestAge: 13 * 60, now: now)
++        #expect(GlucoseAlertCoordinator.latestReading(from: readings, now: now) == nil)
++    }
++
+     @Test("Gap: readings past the 15-min window are ignored") func rateIgnoresOldReadings() {
+         let now = Date()
+         let readings: [(date: Date, glucose: Decimal)] = [
+@@ -258,3 +318,261 @@ import Testing
          #expect(result.isEmpty)
      }
  }
