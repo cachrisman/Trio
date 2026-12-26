@@ -27,6 +27,9 @@ struct TrioGlucoseEntry: TimelineEntry {
 }
 
 struct TrioGlucoseProvider: TimelineProvider {
+    /// The widget kind this provider serves; only for the per-run log line.
+    let kind: String
+
     private static let timelineStep: TimeInterval = 5 * 60
     private static let timelineSpan: TimeInterval = 2 * 60 * 60
 
@@ -46,16 +49,20 @@ struct TrioGlucoseProvider: TimelineProvider {
         let now = Date()
         let current = Self.currentEntry(at: now)
         guard !current.content.isPlaceholder else {
+            ComplicationLogBuffer.append("upstream timeline kind=\(kind) age_s=none entries=1")
             completion(Timeline(entries: [current], policy: .never))
             return
         }
 
-        let gridDates = stride(from: 0, through: Self.timelineSpan, by: Self.timelineStep).map { now.addingTimeInterval($0) }
+        let gridDates = ComplicationModel.timelineGridDates(from: now, span: Self.timelineSpan, step: Self.timelineStep)
         let state = current.content.state
         let dates = gridDates
             + state.staleTransitionDates(after: now, within: Self.timelineSpan)
             + state.loopFreshnessTransitionDates(after: now, within: Self.timelineSpan)
-        let entries = dates.sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
+            + state.ageTransitionDates(after: now, within: Self.timelineSpan)
+        let entries = Set(dates).sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
+        let ageSeconds = max(0, Int(now.timeIntervalSince(state.date)))
+        ComplicationLogBuffer.append("upstream timeline kind=\(kind) age_s=\(ageSeconds) entries=\(entries.count)")
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
@@ -86,7 +93,10 @@ struct TrioComplicationEntryView: View {
             rendering: ComplicationRendering(
                 referenceDate: entry.date,
                 isPlaceholder: entry.content.isPlaceholder,
-                fullColor: renderingMode == .fullColor
+                fullColor: renderingMode == .fullColor,
+                bobble: (kind == .glucoseBobble || kind == .glucoseBobbleClassic || kind == .glucoseBobbleSmallArrow)
+                    ? (GlucoseBobbleComplicationSettings.load() ?? GlucoseBobbleComplicationSettings())
+                    : GlucoseBobbleComplicationSettings()
             )
         )
         switch family {
@@ -118,7 +128,7 @@ struct TrioComplicationEntryView: View {
         #endif
         default:
             ZStack {
-                if kind != .gauge {
+                if model.showsAccessoryBackground {
                     AccessoryWidgetBackground()
                 }
                 ComplicationCircularContent(model: model)
@@ -146,7 +156,7 @@ private func families(for kind: ComplicationKind) -> [WidgetFamily] {
 }
 
 private func complicationConfiguration(for kind: ComplicationKind) -> some WidgetConfiguration {
-    StaticConfiguration(kind: kind.widgetKind, provider: TrioGlucoseProvider()) { entry in
+    StaticConfiguration(kind: kind.widgetKind, provider: TrioGlucoseProvider(kind: kind.widgetKind)) { entry in
         TrioComplicationEntryView(kind: kind, entry: entry)
     }
     .configurationDisplayName(kind.displayName)
@@ -172,6 +182,18 @@ struct TrioChartComplication: Widget {
 
 struct TrioLoopComplication: Widget {
     var body: some WidgetConfiguration { complicationConfiguration(for: .loop) }
+}
+
+struct TrioGlucoseBobbleClassicComplication: Widget {
+    var body: some WidgetConfiguration { complicationConfiguration(for: .glucoseBobbleClassic) }
+}
+
+struct TrioGlucoseBobbleSmallArrowComplication: Widget {
+    var body: some WidgetConfiguration { complicationConfiguration(for: .glucoseBobbleSmallArrow) }
+}
+
+struct TrioGlucoseGradientRingComplication: Widget {
+    var body: some WidgetConfiguration { complicationConfiguration(for: .glucoseGradientRing) }
 }
 
 // MARK: - Timeline Entry
@@ -281,6 +303,10 @@ struct TrioWatchComplication: Widget {
         TrioIobComplication()
         TrioChartComplication()
         TrioLoopComplication()
+        TrioGlucoseBobbleComplication()
+        TrioGlucoseBobbleClassicComplication()
+        TrioGlucoseBobbleSmallArrowComplication()
+        TrioGlucoseGradientRingComplication()
         TrioWatchComplication()
     }
 }
