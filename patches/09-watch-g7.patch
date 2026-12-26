@@ -1,33 +1,35 @@
-From eec1632cff60df37fda377cebeaa5331a594e4bb Mon Sep 17 00:00:00 2001
+From 27614698db98e4c43478cadd51624e477e73f911 Mon Sep 17 00:00:00 2001
 From: Trio Patch Bot <patch-bot@users.noreply.github.com>
-Date: Sun, 20 Dec 2026 23:43:35 +0100
+Date: Sat, 26 Dec 2026 10:48:04 +0100
 Subject: [PATCH] feat: watch-g7
 
-Trio-Patch-Source-Branch: sync110/09
-Trio-Patch-Base: 9a157e47bb6fb9ebf083566c34897e94c956d61a
-Trio-Patch-Feature-Tip: 87846b42f9e49b8e8bb4e87bd0b27e3fb52fcb90
-Trio-Patch-Generated: 2026-12-20T22:43:15Z
+Trio-Patch-Source-Branch: feature/trio-160-reload-logging
+Trio-Patch-Base: 870de90966727df4d7fe620ae5228fa538c67c01
+Trio-Patch-Feature-Tip: bb684d5d881d50030ec1f26dc8757ed39062baf5
+Trio-Patch-Generated: 2026-12-26T09:47:51Z
 Trio-Patch-Source-Commits:
- 92a6c8dcf037cb919069030d5bc0e93f217ca419 feat: ns-richer-settings
- ccd7bedbae23258720c5d0c23a4cff9920147e7d feat: g7-reading-time-with-seconds
- 858d3399293f33230fe13f3e8b6db3ea7cb89ccd feat: glucose-bobble-shared
- 883a76489ac127e0390d69d23709e7bd9ef1f699 feat: watch-error-reporting
- 4ab3b5cfae0a27976cad1f13a5dcf4e287103dd6 feat: cloud-logging
- 7e210e5113ed4a12534d817ae5aa373ec6469678 feat: patch-metadata
- 87846b42f9e49b8e8bb4e87bd0b27e3fb52fcb90 feat: watch-g7
+ c62b8f8cdbdb51dc8f96541bc7b06cedf5cfb5ae feat: ns-richer-settings
+ e4d876ce06ee83cf0b24a12399f5d6039fa4f806 feat: g7-reading-time-with-seconds
+ d1ff7ca988cf2af2e507792a8ff1a2235ccc270f feat: glucose-bobble-shared
+ 6de06e6cd1f2d5d5ba5ec249ef35f9d664c67659 feat: watch-error-reporting
+ 6d37fb5161dc3d3b2c7d0b2a3a57b8cf78ed7b15 feat: cloud-logging
+ 51a9be91a33fc0c82b86df0d7f58f800d83bd9bb feat: patch-metadata
+ 01b67d881f2c64aaa509b595174d9acc720b5d7e feat: watch-g7
+ bb684d5d881d50030ec1f26dc8757ed39062baf5 feat(watch): log complication timeline runs and reloads; Force Reload reloads all timelines
 Trio-Patch-PatchIds-Note: merge commits are omitted (no single patch-id); see Trio-Patch-Source-Commits for full history
 Trio-Patch-Source-PatchIds:
  5970713e5e0ac77ae1d047ff37cd91505fbad315
  6ebe20ffda05645805f610009bfab059e55cfe17
  bd3df0524dc405c567b2d7ec404ab5998b882173
  6b0251e1ceec31c09f119311ac49b0d1646d51ea
- 815ce2ef64cfa0001275cb75a9eff3a259cb1509
+ 3bcd0cd589bb5a0fa628fdb8e9cab4755fc0863d
  e1ee5b50a3acd77eb9b5d4218dcf038b1b753f1e
  91e6fb4f636b446346afac766237242bb15dcf16
+ 3e17c16d5e0e6a97b1d33180029e14faf031f6a5
 ---
  .../App/TrioWatchApp.swift                    |   56 +
  .../App/TrioWatchAppDelegate.swift            |   40 +-
- .../ComplicationState.swift                   |   77 +
+ .../ComplicationState.swift                   |   89 +-
  .../ComplicationViews.swift                   |  237 +-
  .../Devices/WatchCGMHost.swift                |    3 +
  .../Devices/WatchHealthKitFallback.swift      |  711 ++++++
@@ -38,9 +40,9 @@ Trio-Patch-Source-PatchIds:
  .../Helper/WatchResidentTelemetry.swift       |  140 ++
  .../Helper/WatchTelemetryRing.swift           |  324 +++
  Trio Watch App Extension/Info.plist           |    4 +
- .../State/WatchState.swift                    |  191 +-
+ .../State/WatchState.swift                    |  194 +-
  .../TrioWatchApp.entitlements                 |    4 +
- .../Diagnostics/WatchDiagnosticsView.swift    | 1035 +++++++++
+ .../Diagnostics/WatchDiagnosticsView.swift    | 1038 +++++++++
  .../Views/Glucose/GlucoseTrendView.swift      |   45 +-
  .../Views/Main/TrioMainWatchView.swift        |  158 +-
  .../WatchGlucoseColorComputer.swift           |  194 ++
@@ -50,7 +52,7 @@ Trio-Patch-Source-PatchIds:
  Trio Watch App Tests/Unit Tests.swift         | 1290 +++++++++++
  .../WatchLinkStallTests.swift                 |   64 +
  .../GlucoseBobbleComplication.swift           |  181 ++
- .../TrioWatchComplication.swift               |   23 +-
+ .../TrioWatchComplication.swift               |   31 +-
  Trio Watch Shared/ComplicationLogBuffer.swift |  520 +++++
  .../GlucoseComplicationSnapshot.swift         |   96 +
  .../TrioComplicationDataStore.swift           | 2062 +++++++++++++++++
@@ -82,7 +84,7 @@ Trio-Patch-Source-PatchIds:
  TrioTests/SleepModeProviderTests.swift        |  187 ++
  TrioTests/WatchComplicationTests.swift        |  343 +++
  TrioTests/WatchStatePushDedupTests.swift      |   82 +
- 57 files changed, 10921 insertions(+), 481 deletions(-)
+ 57 files changed, 10943 insertions(+), 485 deletions(-)
  create mode 100644 Trio Watch App Extension/Devices/WatchHealthKitFallback.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchLinkStall.swift
  create mode 100644 Trio Watch App Extension/Devices/WatchReadingIngest.swift
@@ -295,7 +297,7 @@ index 887eef11e..b2954d16c 100644
          guard !completed.contains(where: { $0 === task }) else { return }
          completed.append(task)
 diff --git a/Trio Watch App Extension/ComplicationState.swift b/Trio Watch App Extension/ComplicationState.swift
-index c78e77eae..0fb9beccd 100644
+index c78e77eae..4fe76673e 100644
 --- a/Trio Watch App Extension/ComplicationState.swift	
 +++ b/Trio Watch App Extension/ComplicationState.swift	
 @@ -17,6 +17,15 @@ struct ComplicationSlotSettings {
@@ -330,7 +332,7 @@ index c78e77eae..0fb9beccd 100644
      enum LoopFreshness {
          case fresh
          case late
-@@ -255,6 +273,65 @@ struct ComplicationState: Codable, Equatable {
+@@ -255,22 +273,89 @@ struct ComplicationState: Codable, Equatable {
      }
  }
  
@@ -396,6 +398,32 @@ index c78e77eae..0fb9beccd 100644
  final class ComplicationReloader {
      typealias InstalledKindsFetch = (@escaping ([String]) -> Void) -> Void
  
+     private(set) var isReloading = false
+     private let fetchInstalledKinds: InstalledKindsFetch
+     private let reloadTimelines: (String) -> Void
++    private let log: (String) -> Void
+ 
+-    init(fetchInstalledKinds: @escaping InstalledKindsFetch, reloadTimelines: @escaping (String) -> Void) {
++    init(
++        fetchInstalledKinds: @escaping InstalledKindsFetch,
++        reloadTimelines: @escaping (String) -> Void,
++        log: @escaping (String) -> Void = { _ in }
++    ) {
+         self.fetchInstalledKinds = fetchInstalledKinds
+         self.reloadTimelines = reloadTimelines
++        self.log = log
+     }
+ 
+     func reload(_ kinds: Set<String>) {
+         isReloading = true
+         fetchInstalledKinds { [self] installedKinds in
+-            Set(installedKinds).intersection(kinds).forEach(reloadTimelines)
++            let reloaded = Set(installedKinds).intersection(kinds)
++            log("upstream reload kinds=\(reloaded.isEmpty ? "none" : reloaded.sorted().joined(separator: ","))")
++            reloaded.forEach(reloadTimelines)
+             isReloading = false
+         }
+     }
 diff --git a/Trio Watch App Extension/ComplicationViews.swift b/Trio Watch App Extension/ComplicationViews.swift
 index 68545fca2..b2b5cf598 100644
 --- a/Trio Watch App Extension/ComplicationViews.swift	
@@ -2578,10 +2606,18 @@ index 2e5c1cf99..023593387 100644
  </dict>
  </plist>
 diff --git a/Trio Watch App Extension/State/WatchState.swift b/Trio Watch App Extension/State/WatchState.swift
-index dfedc23dd..30796f858 100644
+index dfedc23dd..4d1dd44a0 100644
 --- a/Trio Watch App Extension/State/WatchState.swift	
 +++ b/Trio Watch App Extension/State/WatchState.swift	
-@@ -151,6 +151,16 @@ import WidgetKit
+@@ -145,12 +145,23 @@ import WidgetKit
+                 DispatchQueue.main.async { completion(installedKinds) }
+             }
+         },
+-        reloadTimelines: { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
++        reloadTimelines: { WidgetCenter.shared.reloadTimelines(ofKind: $0) },
++        log: { WatchLogger.shared.log($0) }
+     )
+ 
      /// Debounce only in the foreground.
      private var isAppActive = false
  
@@ -2598,7 +2634,7 @@ index dfedc23dd..30796f858 100644
      /// A flag to tell the UI we’re still updating.
      var showSyncingAnimation: Bool = false
  
-@@ -208,8 +218,17 @@ import WidgetKit
+@@ -208,8 +219,17 @@ import WidgetKit
  
      /// Readings from the watch's own sensor link, oldest first, the last six hours.
      private var ownReadings: [BloodGlucose] = []
@@ -2617,7 +2653,7 @@ index dfedc23dd..30796f858 100644
      /// The watch's own newest reading is shown while it is this fresh: one 5-minute cycle and 30 s of slack. After
      /// that, the phone's readings, if they are newer.
      static let ownReadingFreshFor: TimeInterval = 5 * 60 + 30
-@@ -481,6 +500,7 @@ import WidgetKit
+@@ -481,6 +501,7 @@ import WidgetKit
          }
  
          lastAcceptedStateDate = date
@@ -2625,7 +2661,7 @@ index dfedc23dd..30796f858 100644
          scheduleUIUpdate(with: payload)
          return true
      }
-@@ -493,11 +513,22 @@ import WidgetKit
+@@ -493,11 +514,22 @@ import WidgetKit
          else { return }
  
          WatchLogger.shared.debug(.data, "Glucose readings taken over from a stale watch state")
@@ -2650,7 +2686,7 @@ index dfedc23dd..30796f858 100644
      /// The phone's readings, oldest first.
      private static func glucoseValues(from payload: [String: Any]) -> [(date: Date, glucose: Double, color: Color)]? {
          guard let glucoseData = payload[WatchMessageKeys.glucoseValues] as? [[String: Any]] else { return nil }
-@@ -540,7 +571,7 @@ import WidgetKit
+@@ -540,7 +572,7 @@ import WidgetKit
              WatchLogger.shared.debug(.connectivity, "Phone reachable: \(isReachable)")
          }
  
@@ -2659,7 +2695,7 @@ index dfedc23dd..30796f858 100644
              forceConditionalWatchStateUpdate()
          }
      }
-@@ -575,6 +606,7 @@ import WidgetKit
+@@ -575,6 +607,7 @@ import WidgetKit
  
      private func syncWithPhone() {
          guard syncTimeout == nil, requestWatchStateUpdate() else { return }
@@ -2667,7 +2703,7 @@ index dfedc23dd..30796f858 100644
  
          showSyncingAnimation = true
          let timeout = DispatchWorkItem { [self] in
-@@ -678,6 +710,10 @@ import WidgetKit
+@@ -678,6 +711,10 @@ import WidgetKit
  
      /// Applies a pending state before suspension.
      func setAppActive(_ isActive: Bool) {
@@ -2678,7 +2714,7 @@ index dfedc23dd..30796f858 100644
          isAppActive = isActive
          guard !isActive, finalizeWorkItem != nil else { return }
          finalizeWorkItem?.cancel()
-@@ -714,6 +750,7 @@ import WidgetKit
+@@ -714,6 +751,7 @@ import WidgetKit
      private func processRawDataForWatchState(_ message: [String: Any]) {
          if let timestamp = message[WatchMessageKeys.date] as? TimeInterval {
              lastWatchStateUpdate = timestamp
@@ -2686,7 +2722,7 @@ index dfedc23dd..30796f858 100644
          }
  
          if let currentGlucose = message[WatchMessageKeys.currentGlucose] as? String {
-@@ -754,8 +791,7 @@ import WidgetKit
+@@ -754,8 +792,7 @@ import WidgetKit
  
          if let glucoseValues = Self.glucoseValues(from: message) {
              self.glucoseValues = glucoseValues
@@ -2696,7 +2732,7 @@ index dfedc23dd..30796f858 100644
          }
  
          if let minYAxisValue = message[WatchMessageKeys.minYAxisValue] {
-@@ -853,6 +889,15 @@ import WidgetKit
+@@ -853,6 +890,15 @@ import WidgetKit
              complicationRingStops = stops.compactMap(ComplicationRingStop.init(payload:))
          }
  
@@ -2712,7 +2748,7 @@ index dfedc23dd..30796f858 100644
          if let low = (message[WatchMessageKeys.lowGlucoseLimit] as? NSNumber)?.doubleValue {
              lowGlucoseLimit = low
          }
-@@ -941,8 +986,8 @@ import WidgetKit
+@@ -941,8 +987,8 @@ import WidgetKit
      }
  
      /// Picks the reading shown again, as time passes: called when the watch app comes to the front.
@@ -2723,7 +2759,7 @@ index dfedc23dd..30796f858 100644
          WatchBatteryReport.sendIfChanged()
      }
  
-@@ -956,27 +1001,44 @@ import WidgetKit
+@@ -956,27 +1002,44 @@ import WidgetKit
          Task { await WatchNightscoutUploader.shared.upload(adding: new, now: now) }
      }
  
@@ -2774,7 +2810,7 @@ index dfedc23dd..30796f858 100644
          // the phone's copy of a reading carries a timestamp a few seconds apart from the watch's
          let ownDates = own.map(\.0.dateString)
          let phoneOnly = phoneGlucoseValues.filter { phone in
-@@ -995,8 +1057,57 @@ import WidgetKit
+@@ -995,8 +1058,57 @@ import WidgetKit
          }
      }
  
@@ -2833,7 +2869,7 @@ index dfedc23dd..30796f858 100644
          glucoseValues = phoneGlucoseValues
          currentGlucose = phoneBubble.currentGlucose
          currentGlucoseColorString = phoneBubble.colorString
-@@ -1004,12 +1115,18 @@ import WidgetKit
+@@ -1004,12 +1116,18 @@ import WidgetKit
          delta = phoneBubble.delta
      }
  
@@ -2855,7 +2891,7 @@ index dfedc23dd..30796f858 100644
          let delay = latest.addingTimeInterval(Self.ownReadingFreshFor).timeIntervalSince(now)
          guard delay > 0 else { return }
          let work = DispatchWorkItem { [weak self] in self?.applyOwnOverlay() }
-@@ -1108,21 +1225,40 @@ extension WatchState {
+@@ -1108,21 +1226,40 @@ extension WatchState {
      }
  
      /// The reading the glucose bubble shows, whichever source it is from.
@@ -2899,7 +2935,7 @@ index dfedc23dd..30796f858 100644
              let readingAge = Int(Date().timeIntervalSince(latestReading.date) / 60)
              WatchLogger.shared.info(.data, "Complication snapshot saved, reading \(readingAge) min old")
          } catch {
-@@ -1162,8 +1298,17 @@ extension WatchState {
+@@ -1162,8 +1299,17 @@ extension WatchState {
          return low < high ? low ... high : nil
      }
  
@@ -2936,13 +2972,14 @@ index 1f5229716..d067f55ad 100644
  		<string>$(APP_GROUP_ID)</string>
 diff --git a/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift
 new file mode 100644
-index 000000000..455b97902
+index 000000000..97698fce1
 --- /dev/null
 +++ b/Trio Watch App Extension/Views/Diagnostics/WatchDiagnosticsView.swift	
-@@ -0,0 +1,1035 @@
+@@ -0,0 +1,1038 @@
 +import G7SensorKit
 +import SwiftUI
 +import WatchKit
++import WidgetKit
 +
 +struct WatchDiagnosticsView: View {
 +    @State private var snapshot: TrioComplicationSnapshot?
@@ -3377,6 +3414,8 @@ index 000000000..455b97902
 +                // scheduleRetry: false — debug view one-shot; no retry needed.
 +                dataStore.forceReload(scheduleRetry: false)
 +                WatchState.shared.reloadInstalledComplications()
++                // Does not depend on the installed-configurations list.
++                WidgetCenter.shared.reloadAllTimelines()
 +                triggerConfirmation(message: "✅ Reload triggered!")
 +                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 +                    loadSnapshot()
@@ -7236,10 +7275,25 @@ index 000000000..faf8992a4
 +    }
 +}
 diff --git a/Trio Watch Complication/TrioWatchComplication.swift b/Trio Watch Complication/TrioWatchComplication.swift
-index 2b1465c2d..27366d87b 100644
+index 4b713a764..39c844adb 100644
 --- a/Trio Watch Complication/TrioWatchComplication.swift	
 +++ b/Trio Watch Complication/TrioWatchComplication.swift	
-@@ -50,12 +50,13 @@ struct TrioGlucoseProvider: TimelineProvider {
+@@ -27,6 +27,9 @@ struct TrioGlucoseEntry: TimelineEntry {
+ }
+ 
+ struct TrioGlucoseProvider: TimelineProvider {
++    /// The widget kind this provider serves; only for the per-run log line.
++    let kind: String
++
+     private static let timelineStep: TimeInterval = 5 * 60
+     private static let timelineSpan: TimeInterval = 2 * 60 * 60
+ 
+@@ -46,16 +49,20 @@ struct TrioGlucoseProvider: TimelineProvider {
+         let now = Date()
+         let current = Self.currentEntry(at: now)
+         guard !current.content.isPlaceholder else {
++            ComplicationLogBuffer.append("upstream timeline kind=\(kind) age_s=none entries=1")
+             completion(Timeline(entries: [current], policy: .never))
              return
          }
  
@@ -7252,10 +7306,12 @@ index 2b1465c2d..27366d87b 100644
 -        let entries = dates.sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
 +            + state.ageTransitionDates(after: now, within: Self.timelineSpan)
 +        let entries = Set(dates).sorted().map { TrioGlucoseEntry(date: $0, content: current.content) }
++        let ageSeconds = max(0, Int(now.timeIntervalSince(state.date)))
++        ComplicationLogBuffer.append("upstream timeline kind=\(kind) age_s=\(ageSeconds) entries=\(entries.count)")
          completion(Timeline(entries: entries, policy: .atEnd))
      }
  
-@@ -86,7 +87,10 @@ struct TrioComplicationEntryView: View {
+@@ -86,7 +93,10 @@ struct TrioComplicationEntryView: View {
              rendering: ComplicationRendering(
                  referenceDate: entry.date,
                  isPlaceholder: entry.content.isPlaceholder,
@@ -7267,7 +7323,7 @@ index 2b1465c2d..27366d87b 100644
              )
          )
          switch family {
-@@ -118,7 +122,7 @@ struct TrioComplicationEntryView: View {
+@@ -118,7 +128,7 @@ struct TrioComplicationEntryView: View {
          #endif
          default:
              ZStack {
@@ -7276,7 +7332,16 @@ index 2b1465c2d..27366d87b 100644
                      AccessoryWidgetBackground()
                  }
                  ComplicationCircularContent(model: model)
-@@ -174,6 +178,14 @@ struct TrioLoopComplication: Widget {
+@@ -146,7 +156,7 @@ private func families(for kind: ComplicationKind) -> [WidgetFamily] {
+ }
+ 
+ private func complicationConfiguration(for kind: ComplicationKind) -> some WidgetConfiguration {
+-    StaticConfiguration(kind: kind.widgetKind, provider: TrioGlucoseProvider()) { entry in
++    StaticConfiguration(kind: kind.widgetKind, provider: TrioGlucoseProvider(kind: kind.widgetKind)) { entry in
+         TrioComplicationEntryView(kind: kind, entry: entry)
+     }
+     .configurationDisplayName(kind.displayName)
+@@ -174,6 +184,14 @@ struct TrioLoopComplication: Widget {
      var body: some WidgetConfiguration { complicationConfiguration(for: .loop) }
  }
  
@@ -7291,7 +7356,7 @@ index 2b1465c2d..27366d87b 100644
  // MARK: - Timeline Entry
  
  struct TrioWatchComplicationEntry: TimelineEntry {
-@@ -281,6 +293,9 @@ struct TrioWatchComplication: Widget {
+@@ -281,6 +299,9 @@ struct TrioWatchComplication: Widget {
          TrioIobComplication()
          TrioChartComplication()
          TrioLoopComplication()
