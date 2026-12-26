@@ -25,6 +25,7 @@ extension Treatments {
         @State private var autofocus: Bool = true
         @State private var calculatorDetent = PresentationDetent.large
         @State private var pushed: Bool = false
+        @State private var showNote = false
         @State private var debounce: DispatchWorkItem?
         @State private var showFatProteinOrderBanner = false
 
@@ -316,6 +317,9 @@ extension Treatments {
             .onTapGesture { focusedField = .note }
         }
 
+        /// The note field shows once toggled on, or while it holds text.
+        private var noteVisible: Bool { showNote || !state.note.isEmpty }
+
         /// Determines the next field to focus on based on the current focused field.
         private func nextField(from current: FocusedField) -> FocusedField? {
             // If fat/protein fields are hidden, skip them in navigation
@@ -325,9 +329,9 @@ extension Treatments {
             case .fat:
                 return .protein
             case .protein:
-                return .note
+                return noteVisible ? .note : .bolus
             case .carbs:
-                return showFPU ? .fat : .note
+                return showFPU ? .fat : (noteVisible ? .note : .bolus)
             case .note:
                 return .bolus
             case .bolus:
@@ -349,7 +353,7 @@ extension Treatments {
             case .note:
                 return showFPU ? .protein : .carbs
             case .bolus:
-                return .note
+                return noteVisible ? .note : (showFPU ? .protein : .carbs)
             }
         }
 
@@ -393,41 +397,51 @@ extension Treatments {
             }
         }
 
-        /// Own view for Reduced Bolus / Super Bolus toggles, the recommendation readout and the Bolus field
-        @ViewBuilder private var bolusSection: some View {
-            if state.fattyMeals || state.sweetMeals {
-                HStack(spacing: 10) {
-                    if state.fattyMeals {
-                        Toggle(isOn: $state.useFattyMealCorrectionFactor) {
-                            Text("Reduced Bolus")
-                        }
-                        .toggleStyle(RadioButtonToggleStyle())
-                        .font(.footnote)
-                        .onChange(of: state.useFattyMealCorrectionFactor) {
-                            Task {
-                                state.insulinCalculated = await state.calculateInsulin()
-                                if state.useFattyMealCorrectionFactor {
-                                    state.useSuperBolus = false
-                                }
-                            }
-                        }
-                    }
-                    if state.sweetMeals {
-                        Toggle(isOn: $state.useSuperBolus) {
-                            Text("Super Bolus")
-                        }
-                        .toggleStyle(RadioButtonToggleStyle())
-                        .font(.footnote)
-                        .onChange(of: state.useSuperBolus) {
-                            Task {
-                                state.insulinCalculated = await state.calculateInsulin()
-                                if state.useSuperBolus {
-                                    state.useFattyMealCorrectionFactor = false
-                                }
-                            }
-                        }
+        private enum BolusAdjustment: Hashable {
+            case reduced
+            case normal
+            case superBolus
+        }
+
+        private var bolusAdjustmentBinding: Binding<BolusAdjustment> {
+            Binding(
+                get: {
+                    if state.useFattyMealCorrectionFactor { return .reduced }
+                    if state.useSuperBolus { return .superBolus }
+                    return .normal
+                },
+                set: { newValue in
+                    state.useFattyMealCorrectionFactor = (newValue == .reduced)
+                    state.useSuperBolus = (newValue == .superBolus)
+                    Task {
+                        state.insulinCalculated = await state.calculateInsulin()
                     }
                 }
+            )
+        }
+
+        /// Own view for the bolus adjustment picker + External checkbox, the recommendation readout and the Bolus field
+        @ViewBuilder private var bolusSection: some View {
+            HStack(spacing: 10) {
+                if state.fattyMeals || state.sweetMeals {
+                    Picker("Bolus adjustment", selection: bolusAdjustmentBinding) {
+                        if state.fattyMeals {
+                            Text("Reduced").tag(BolusAdjustment.reduced)
+                        }
+                        Text("Normal").tag(BolusAdjustment.normal)
+                        if state.sweetMeals {
+                            Text("Super").tag(BolusAdjustment.superBolus)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+                Spacer(minLength: 0)
+                Toggle(isOn: $state.externalInsulin) {
+                    Text("External")
+                }
+                .toggleStyle(CheckboxToggleStyle())
+                .font(.footnote)
             }
 
             HStack {
@@ -492,12 +506,6 @@ extension Treatments {
 
             if state.mealTimeReminderEnabled {
                 mealTimeReminderRow()
-            }
-
-            HStack {
-                Text("External Insulin")
-                Spacer()
-                Toggle("", isOn: $state.externalInsulin).toggleStyle(CheckboxToggleStyle())
             }
         }
 
@@ -578,11 +586,25 @@ extension Treatments {
                                         label: { Image(systemName: "plus.circle") }.tint(.blue).buttonStyle(.borderless)
                                             .accessibilityLabel(Text("15 minutes later"))
                                     }
+
+                                    Divider().frame(height: 20)
+
+                                    Button {
+                                        showNote.toggle()
+                                        if showNote { focusedField = .note }
+                                    } label: {
+                                        Image(systemName: noteVisible ? "note.text" : "note.text.badge.plus")
+                                    }
+                                    .tint(.blue)
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel(Text("Note"))
                                 }
 
                                 // Notes
-                                noteTextField()
-                                    .id(FocusedField.note)
+                                if noteVisible {
+                                    noteTextField()
+                                        .id(FocusedField.note)
+                                }
                             }.listRowBackground(Color.chart)
 
                             Section {
